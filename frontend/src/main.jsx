@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
-import Landing from './pages/Landing.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Home from './pages/Home.jsx';
 import LessonPage from './pages/Lesson.jsx';
 import PlacementTest from './pages/PlacementTest.jsx';
 import Practice from './pages/Practice.jsx';
@@ -19,7 +20,7 @@ createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<Home />} />
         <Route path="/llm-testing" element={<LlmTesting />} />
         {/* TODO: заменить заглушки настоящими экранами по мере готовности. */}
         <Route path="/auth" element={<Auth />} />
@@ -32,7 +33,7 @@ createRoot(document.getElementById('root')).render(
           element={
             <RequireAuth>
               <RequirePlacement>
-                <StubPage title="Дашборд" description="Экран дашборда появится позже." />
+                <Dashboard />
               </RequirePlacement>
             </RequireAuth>
           }
