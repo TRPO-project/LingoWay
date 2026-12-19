@@ -1,9 +1,22 @@
+// Старый стенд генерации упражнений по материалу.
+// API страницы:
+//   GET  /api/health                        - есть
+//   POST /api/materials/extract             - есть
+//   POST /api/materials                     - есть
+//   GET  /api/materials/{id}                - есть, ожидание готовности
+//   POST /api/materials/{id}/modules        - есть
+//   GET  /api/modules/{id}                  - есть, ожидание готовности
+//   GET  /api/modules/{id}/exercises        - есть
+// Нет в бэкенде:
+//   POST /api/exercises/{id}/answers        - проверка ответов
+//   GET  /api/answers/{id}                  - результат проверки
+
 import React, { useEffect, useRef, useState } from 'react';
-import MaterialEditor from './MaterialEditor.jsx';
-import ExerciseSettings, { defaultTypes } from './ExerciseSettings.jsx';
-import Lesson from './Lesson.jsx';
-import Icon from './Icon.jsx';
-import { checkHealth, createMaterial, createModule, extractMaterialFile, getExercises, newRequestKey, waitForReady } from './api.js';
+import MaterialEditor from '../features/llm-testing/MaterialEditor.jsx';
+import ExerciseSettings, { defaultTypes } from '../features/llm-testing/ExerciseSettings.jsx';
+import Lesson from '../features/llm-testing/Lesson.jsx';
+import Icon from '../features/llm-testing/Icon.jsx';
+import { checkHealth, createMaterial, createModule, extractMaterialFile, getExercises, newRequestKey, waitForReady } from '../features/llm-testing/api.js';
 
 function Header({ view, setView, canOpenLesson }) {
   const [health, setHealth] = useState('checking');

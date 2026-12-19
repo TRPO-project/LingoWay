@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import App from './App.jsx';
+import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import StubPage from './pages/StubPage.jsx';
@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')).render(
     <AuthProvider>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/llm-testing" element={<App />} />
+        <Route path="/llm-testing" element={<LlmTesting />} />
         {/* TODO: заменить заглушки настоящими экранами по мере готовности. */}
         <Route path="/auth" element={<Auth />} />
         <Route
