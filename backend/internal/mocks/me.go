@@ -52,7 +52,11 @@ func patchMe(request *http.Request, body []byte, db *gorm.DB) []byte {
 	addIfMissing(fields, "role", user.Role)
 	addIfMissing(fields, "is_blocked", user.IsBlocked)
 	addIfMissing(fields, "created_at", user.CreatedAt)
-	addIfMissing(fields, "level", mockLevel)
+	level := mockLevel
+	if placementLevel := placementLevelForUser(userID); placementLevel != "" {
+		level = placementLevel
+	}
+	addIfMissing(fields, "level", level)
 	patched, err := json.Marshal(fields)
 	if err != nil {
 		return body

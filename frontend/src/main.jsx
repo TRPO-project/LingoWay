@@ -5,11 +5,13 @@ import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import LessonPage from './pages/Lesson.jsx';
+import PlacementTest from './pages/PlacementTest.jsx';
 import Practice from './pages/Practice.jsx';
 import StubPage from './pages/StubPage.jsx';
 import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
+import RequirePlacement from './auth/RequirePlacement.jsx';
 import './styles.css';
 import './ui.css';
 
@@ -21,6 +23,20 @@ createRoot(document.getElementById('root')).render(
         <Route path="/llm-testing" element={<LlmTesting />} />
         {/* TODO: заменить заглушки настоящими экранами по мере готовности. */}
         <Route path="/auth" element={<Auth />} />
+        <Route
+          path="/placement-test"
+          element={<RequireAuth><PlacementTest /></RequireAuth>}
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <StubPage title="Дашборд" description="Экран дашборда появится позже." />
+              </RequirePlacement>
+            </RequireAuth>
+          }
+        />
         <Route
           path="/topics"
           element={<RequireAuth><TopicsGoals /></RequireAuth>}

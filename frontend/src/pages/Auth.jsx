@@ -29,7 +29,7 @@ export default function Auth() {
   const [showForgot, setShowForgot] = useState(false);
   const isRegister = mode === 'register';
   const from = location.state?.from;
-  const redirectTo = typeof from === 'string' && from.startsWith('/') && from !== '/auth' ? from : '/';
+  const redirectTo = typeof from === 'string' && from.startsWith('/') && from !== '/auth' ? from : '/dashboard';
 
   useEffect(() => {
     if (user) navigate(redirectTo, { replace: true });

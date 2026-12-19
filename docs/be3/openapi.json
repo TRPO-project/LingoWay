@@ -1595,6 +1595,90 @@
           }
         }
       }
+    },
+    "/api/placement-test/status": {
+      "get": {
+        "operationId": "getPlacementStatus",
+        "summary": "Статус Placement Test",
+        "description": "Сообщает, пройден ли Placement Test текущим пользователем, и сохранённый уровень.",
+        "responses": {
+          "200": {
+            "description": "Статус теста.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [],
+        "x-implemented": false
+      }
+    },
+    "/api/placement-test/finish": {
+      "post": {
+        "operationId": "finishPlacementTest",
+        "summary": "Завершить Placement Test",
+        "description": "Принимает ID проверенных ответов текущего пользователя, считает уровень CEFR, сохраняет результат и помечает Placement Test пройденным.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementFinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Тест завершён.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacementFinishResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "parameters": [],
+        "x-implemented": false
+      }
     }
   },
   "components": {
@@ -3862,6 +3946,100 @@
         "required": [
           "answer",
           "llm_request"
+        ],
+        "additionalProperties": false
+      },
+      "PlacementStatus": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2",
+              null
+            ]
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "completed",
+          "level",
+          "completed_at"
+        ],
+        "additionalProperties": false
+      },
+      "PlacementFinishRequest": {
+        "type": "object",
+        "properties": {
+          "answer_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "answer_ids"
+        ],
+        "additionalProperties": false
+      },
+      "PlacementFinishResult": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2"
+            ]
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "completed",
+          "level",
+          "correct",
+          "total",
+          "completed_at"
         ],
         "additionalProperties": false
       }
