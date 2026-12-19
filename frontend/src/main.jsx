@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
+import LessonPage from './pages/Lesson.jsx';
+import Practice from './pages/Practice.jsx';
 import StubPage from './pages/StubPage.jsx';
 import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
@@ -29,7 +31,11 @@ createRoot(document.getElementById('root')).render(
         />
         <Route
           path="/practice"
-          element={<StubPage title="Практика" description="Экран практики появится позже." />}
+          element={<RequireAuth><Practice /></RequireAuth>}
+        />
+        <Route
+          path="/lessons/:lessonId"
+          element={<RequireAuth><LessonPage /></RequireAuth>}
         />
         <Route
           path="/materials"

@@ -28,6 +28,9 @@ func Wrap(router *gin.Engine, db *gorm.DB) http.Handler {
 	if !Enabled() {
 		return router
 	}
+	if err := seedMockTests(db); err != nil {
+		log.Printf("mocks: seed mock tests: %v", err)
+	}
 	registerRoutes(router, db)
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		patch, ok := findPatch(request.Method, request.URL.Path)

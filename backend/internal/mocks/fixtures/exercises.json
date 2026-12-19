@@ -1,0 +1,351 @@
+[
+  {
+    "id": 910101,
+    "module_id": 900101,
+    "position": 1,
+    "type": "vocabulary_gap",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "You must show your ___ before boarding the plane.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        { "id": "c1", "text": "passport" },
+        { "id": "c2", "text": "recipe" },
+        { "id": "c3", "text": "invoice" },
+        { "id": "c4", "text": "toolbox" }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c1"
+    },
+    "explanation": "Passport - паспорт, документ, который нужен для поездки."
+  },
+  {
+    "id": 910102,
+    "module_id": 900101,
+    "position": 2,
+    "type": "vocabulary_matching_translation",
+    "instruction": "Соедините слово с переводом.",
+    "question_text": "passport · luggage · boarding pass · delay",
+    "content": {
+      "format": "matching",
+      "left_items": [
+        { "id": "w1", "text": "passport" },
+        { "id": "w2", "text": "luggage" },
+        { "id": "w3", "text": "boarding pass" },
+        { "id": "w4", "text": "delay" }
+      ],
+      "right_items": [
+        { "id": "r1", "text": "посадочный талон" },
+        { "id": "r2", "text": "багаж" },
+        { "id": "r3", "text": "задержка" },
+        { "id": "r4", "text": "паспорт" }
+      ]
+    },
+    "answer_key": {
+      "pairs": [
+        { "left_id": "w1", "right_id": "r4" },
+        { "left_id": "w2", "right_id": "r2" },
+        { "left_id": "w3", "right_id": "r1" },
+        { "left_id": "w4", "right_id": "r3" }
+      ]
+    },
+    "explanation": "Passport - паспорт, luggage - багаж, boarding pass - посадочный талон, delay - задержка."
+  },
+  {
+    "id": 910103,
+    "module_id": 900101,
+    "position": 3,
+    "type": "vocabulary_matching_definition",
+    "instruction": "Соедините слово с определением на английском.",
+    "question_text": "passport · luggage · boarding pass · delay",
+    "content": {
+      "format": "matching",
+      "left_items": [
+        { "id": "w1", "text": "passport" },
+        { "id": "w2", "text": "luggage" },
+        { "id": "w3", "text": "boarding pass" },
+        { "id": "w4", "text": "delay" }
+      ],
+      "right_items": [
+        { "id": "r1", "text": "bags and cases you take on a trip" },
+        { "id": "r2", "text": "a card you show before getting on a plane" },
+        { "id": "r3", "text": "an official document that proves who you are" },
+        { "id": "r4", "text": "a situation when something happens later than planned" }
+      ]
+    },
+    "answer_key": {
+      "pairs": [
+        { "left_id": "w1", "right_id": "r3" },
+        { "left_id": "w2", "right_id": "r1" },
+        { "left_id": "w3", "right_id": "r2" },
+        { "left_id": "w4", "right_id": "r4" }
+      ]
+    },
+    "explanation": "Passport - документ, luggage - багаж, boarding pass - карта для посадки, delay - задержка."
+  },
+  {
+    "id": 910104,
+    "module_id": 900101,
+    "position": 4,
+    "type": "vocabulary_context_choice",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "Our flight had a long ___ because of the storm.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        { "id": "c1", "text": "destination" },
+        { "id": "c2", "text": "souvenir" },
+        { "id": "c3", "text": "delay" },
+        { "id": "c4", "text": "currency" }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c3"
+    },
+    "explanation": "Long delay означает долгую задержку рейса."
+  },
+  {
+    "id": 910201,
+    "module_id": 900102,
+    "position": 1,
+    "type": "grammar_brackets",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "She ___ (send) the report yesterday.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        { "id": "c1", "text": "send" },
+        { "id": "c2", "text": "sends" },
+        { "id": "c3", "text": "sent" },
+        { "id": "c4", "text": "sending" }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c3"
+    },
+    "explanation": "Yesterday указывает на Past Simple, поэтому нужна форма sent."
+  },
+  {
+    "id": 910202,
+    "module_id": 900102,
+    "position": 2,
+    "type": "grammar_tense",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "We ___ on this project since 2024.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        { "id": "c1", "text": "worked" },
+        { "id": "c2", "text": "have worked" },
+        { "id": "c3", "text": "work" },
+        { "id": "c4", "text": "will work" }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c2"
+    },
+    "explanation": "Since 2024 указывает на Present Perfect: have worked."
+  },
+  {
+    "id": 910203,
+    "module_id": 900102,
+    "position": 3,
+    "type": "grammar_word_order",
+    "instruction": "Составьте перевод; некоторые слова лишние.",
+    "question_text": "Мы закончим встречу в три часа.",
+    "content": {
+      "format": "word_order",
+      "source_text": "Мы закончим встречу в три часа.",
+      "target_language": "en",
+      "word_bank": [
+        { "id": "t1", "text": "We" },
+        { "id": "t2", "text": "will" },
+        { "id": "t3", "text": "finish" },
+        { "id": "t4", "text": "the" },
+        { "id": "t5", "text": "meeting" },
+        { "id": "t6", "text": "at" },
+        { "id": "t7", "text": "three" },
+        { "id": "t8", "text": "apple" },
+        { "id": "t9", "text": "airport" }
+      ]
+    },
+    "answer_key": {
+      "token_ids": ["t1", "t2", "t3", "t4", "t5", "t6", "t7"],
+      "correct_translation": "We will finish the meeting at three."
+    },
+    "explanation": "Порядок: подлежащее, will, глагол, дополнение и обстоятельство времени. Apple и airport лишние."
+  },
+  {
+    "id": 910301,
+    "module_id": 900103,
+    "position": 1,
+    "type": "comprehension_question",
+    "instruction": "Ответьте по тексту.",
+    "question_text": "What is an algorithm?",
+    "content": {
+      "format": "free_text",
+      "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task."
+    },
+    "answer_key": {
+      "rubric": {
+        "criteria": [
+          "Ответ передаёт идею набора шагов.",
+          "Указана цель решения задачи."
+        ],
+        "reference_answer": "It is a set of steps to solve a problem."
+      }
+    },
+    "explanation": "Ответ нужно подтвердить смыслом исходного текста."
+  },
+  {
+    "id": 910302,
+    "module_id": 900103,
+    "position": 2,
+    "type": "reasoning_question",
+    "instruction": "Обоснуйте ответ, используя слова по теме.",
+    "question_text": "Why are algorithms useful when writing code?",
+    "content": {
+      "format": "free_text",
+      "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task.",
+      "vocabulary": ["algorithm", "steps", "problem", "solution", "code"]
+    },
+    "answer_key": {
+      "rubric": {
+        "criteria": [
+          "Объяснена польза последовательных шагов.",
+          "Есть связь с решением задачи.",
+          "Обоснование понятно и связано с темой."
+        ]
+      }
+    },
+    "explanation": "Допускаются разные аргументированные ответы по теме."
+  },
+  {
+    "id": 910401,
+    "module_id": 900104,
+    "position": 1,
+    "type": "vocabulary_gap",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "The ___ is a set of steps to solve a problem.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        { "id": "c1", "text": "algorithm" },
+        { "id": "c2", "text": "apple" },
+        { "id": "c3", "text": "airport" },
+        { "id": "c4", "text": "animal" }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c1"
+    },
+    "explanation": "Algorithm - это последовательность шагов для решения задачи."
+  },
+  {
+    "id": 910402,
+    "module_id": 900104,
+    "position": 2,
+    "type": "vocabulary_matching_translation",
+    "instruction": "Соедините слово с переводом.",
+    "question_text": "algorithm · database · variable · function",
+    "content": {
+      "format": "matching",
+      "left_items": [
+        { "id": "w1", "text": "algorithm" },
+        { "id": "w2", "text": "database" },
+        { "id": "w3", "text": "variable" },
+        { "id": "w4", "text": "function" }
+      ],
+      "right_items": [
+        { "id": "r1", "text": "переменная" },
+        { "id": "r2", "text": "алгоритм" },
+        { "id": "r3", "text": "функция" },
+        { "id": "r4", "text": "база данных" }
+      ]
+    },
+    "answer_key": {
+      "pairs": [
+        { "left_id": "w1", "right_id": "r2" },
+        { "left_id": "w2", "right_id": "r4" },
+        { "left_id": "w3", "right_id": "r1" },
+        { "left_id": "w4", "right_id": "r3" }
+      ]
+    },
+    "explanation": "Algorithm - алгоритм, database - база данных, variable - переменная, function - функция."
+  },
+  {
+    "id": 910403,
+    "module_id": 900104,
+    "position": 3,
+    "type": "grammar_word_order",
+    "instruction": "Составьте перевод; некоторые слова лишние.",
+    "question_text": "Я использую алгоритм для решения задач.",
+    "content": {
+      "format": "word_order",
+      "source_text": "Я использую алгоритм для решения задач.",
+      "target_language": "en",
+      "word_bank": [
+        { "id": "t1", "text": "problems" },
+        { "id": "t2", "text": "I" },
+        { "id": "t3", "text": "apple" },
+        { "id": "t4", "text": "an" },
+        { "id": "t5", "text": "solve" },
+        { "id": "t6", "text": "algorithm" },
+        { "id": "t7", "text": "airport" },
+        { "id": "t8", "text": "to" },
+        { "id": "t9", "text": "use" }
+      ]
+    },
+    "answer_key": {
+      "token_ids": ["t2", "t9", "t4", "t6", "t8", "t5", "t1"],
+      "correct_translation": "I use an algorithm to solve problems."
+    },
+    "explanation": "Порядок: подлежащее, сказуемое, дополнение и цель действия. Apple и airport не используются."
+  },
+  {
+    "id": 910404,
+    "module_id": 900104,
+    "position": 4,
+    "type": "comprehension_question",
+    "instruction": "Ответьте по тексту.",
+    "question_text": "What is an algorithm?",
+    "content": {
+      "format": "free_text",
+      "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task."
+    },
+    "answer_key": {
+      "rubric": {
+        "criteria": [
+          "Ответ передаёт идею набора шагов.",
+          "Указана цель решения задачи."
+        ],
+        "reference_answer": "It is a set of steps to solve a problem."
+      }
+    },
+    "explanation": "Ответ нужно подтвердить смыслом исходного текста."
+  },
+  {
+    "id": 910405,
+    "module_id": 900104,
+    "position": 5,
+    "type": "reasoning_question",
+    "instruction": "Обоснуйте ответ, используя слова по теме.",
+    "question_text": "Why are algorithms useful when writing code?",
+    "content": {
+      "format": "free_text",
+      "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task.",
+      "vocabulary": ["algorithm", "steps", "problem", "solution", "code"]
+    },
+    "answer_key": {
+      "rubric": {
+        "criteria": [
+          "Объяснена польза последовательных шагов.",
+          "Есть связь с решением задачи.",
+          "Обоснование понятно и связано с темой."
+        ]
+      }
+    },
+    "explanation": "Допускаются разные аргументированные ответы по теме."
+  }
+]
