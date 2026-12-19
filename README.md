@@ -74,7 +74,13 @@ docker compose up --build
 
 Docker Compose ждёт готовности PostgreSQL и передаёт бэкенду адрес БД по имени сервиса `db`, переопределяя `DATABASE_URL` из `.env`.
 
-Откройте [стенд генерации](http://127.0.0.1:5173/llm-testing). Контейнер фронтенда отдаёт собранный React-интерфейс и передаёт запросы `/api` в контейнер бэкенда.
+Файл `docker-compose.override.yml` подключается автоматически: фронтенд запускается в режиме разработки (Vite dev server с hot reload), каталог `frontend/` монтируется в контейнер, изменения подхватываются без пересборки. Откройте [стенд генерации](http://127.0.0.1:5173/llm-testing). Контейнер фронтенда передаёт запросы `/api` в контейнер бэкенда. После изменения `package.json` или `package-lock.json` пересоберите контейнер фронтенда: `docker compose up -d --build frontend`.
+
+Для сборки production-варианта фронтенда (nginx и статика) запустите без override:
+
+```bash
+docker compose -f docker-compose.yml up --build
+```
 
 При обоих способах приложение подключается к БД через GORM, при включённой настройке обновляет схему и затем запускает HTTP-сервер. Если подключение или миграция не удались, сервер завершится с ошибкой до приёма запросов.
 
@@ -195,7 +201,7 @@ docs: update README
 
 ## Структура репозитория
 
-- Сервер и PostgreSQL запускаются из [Docker Compose](docker-compose.yml). Точка входа сервера — [backend/cmd/main.go](backend/cmd/main.go).
+- Сервер и PostgreSQL запускаются из [Docker Compose](docker-compose.yml). Режим разработки фронтенда с hot reload подключается через [docker-compose.override.yml](docker-compose.override.yml). Точка входа сервера находится в [backend/cmd/main.go](backend/cmd/main.go).
 - Обработчики HTTP, бизнес-логика, модели и миграции расположены в [backend/internal](backend/internal). Назначение каждого пакета описано в [руководстве по коду](docs/PROJECT_GUIDE.md).
 - Исходники React-интерфейса лежат в [frontend/src](frontend/src). Каталог [data](data) отведён под учебные данные.
 
