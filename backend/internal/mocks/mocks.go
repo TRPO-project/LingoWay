@@ -59,13 +59,6 @@ func Wrap(router *gin.Engine, db *gorm.DB) http.Handler {
 	})
 }
 
-// registerRoutes добавляет эндпоинты, которых нет в реальном API. Заполняется по мере
-// появления новых экранов; сейчас здесь только патч существующего GET /api/me.
-func registerRoutes(router *gin.Engine, db *gorm.DB) {
-	_ = router
-	_ = db
-}
-
 type responseBuffer struct {
 	header http.Header
 	body   bytes.Buffer
