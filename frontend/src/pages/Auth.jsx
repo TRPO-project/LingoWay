@@ -9,7 +9,7 @@
 //   POST /api/auth/refresh         - обновление JWT; сейчас токен живёт 24 часа
 
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { login, register } from '../auth/authApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import NotImplemented from '../components/NotImplemented.jsx';
@@ -20,6 +20,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Auth() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { signIn, user } = useAuth();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '' });
@@ -27,10 +28,12 @@ export default function Auth() {
   const [submitting, setSubmitting] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const isRegister = mode === 'register';
+  const from = location.state?.from;
+  const redirectTo = typeof from === 'string' && from.startsWith('/') && from !== '/auth' ? from : '/';
 
   useEffect(() => {
-    if (user) navigate('/', { replace: true });
-  }, [user, navigate]);
+    if (user) navigate(redirectTo, { replace: true });
+  }, [user, navigate, redirectTo]);
 
   function changeField(event) {
     const { name, value } = event.target;

@@ -5,7 +5,9 @@ import App from './App.jsx';
 import Auth from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import StubPage from './pages/StubPage.jsx';
+import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 import './styles.css';
 import './ui.css';
 
@@ -17,6 +19,10 @@ createRoot(document.getElementById('root')).render(
         <Route path="/llm-testing" element={<App />} />
         {/* TODO: заменить заглушки настоящими экранами по мере готовности. */}
         <Route path="/auth" element={<Auth />} />
+        <Route
+          path="/topics"
+          element={<RequireAuth><TopicsGoals /></RequireAuth>}
+        />
         <Route
           path="/program"
           element={<StubPage title="Программа обучения" description="Экран программы обучения появится позже." />}
