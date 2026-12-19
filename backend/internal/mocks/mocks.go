@@ -23,7 +23,7 @@ func Enabled() bool {
 }
 
 // Wrap оборачивает готовый роутер. При выключенных моках возвращает его без изменений,
-// при включённых — регистрирует недостающие маршруты и дополняет ответы из patchRules.
+// при включённых регистрирует недостающие маршруты и дополняет ответы из patchRules.
 func Wrap(router *gin.Engine, db *gorm.DB) http.Handler {
 	if !Enabled() {
 		return router

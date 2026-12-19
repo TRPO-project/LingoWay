@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// mockLevel — фиксированный уровень для профиля, пока его не отдаёт реальный API.
+// mockLevel задаёт фиксированный уровень для профиля, пока его не отдаёт реальный API.
 const mockLevel = "B2"
 
 type patchFunc func(request *http.Request, body []byte, db *gorm.DB) []byte
