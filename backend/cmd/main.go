@@ -18,6 +18,13 @@ import (
 	"lingoway/internal/httpapi"
 	"lingoway/internal/materials"
 	"lingoway/internal/mocks"
+	// Пакеты страниц регистрируют свои моки, фикстуры и init-правила.
+	_ "lingoway/internal/mocks/common"
+	_ "lingoway/internal/mocks/dashboard"
+	_ "lingoway/internal/mocks/lesson"
+	_ "lingoway/internal/mocks/placement"
+	_ "lingoway/internal/mocks/practice"
+	_ "lingoway/internal/mocks/topicsgoals"
 )
 
 func main() {

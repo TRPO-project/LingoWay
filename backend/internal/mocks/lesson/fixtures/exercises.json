@@ -1,68 +1,5 @@
 [
   {
-    "id": 910001,
-    "module_id": 900001,
-    "position": 1,
-    "type": "vocabulary_gap",
-    "instruction": "Выберите правильный вариант.",
-    "question_text": "I ___ a student.",
-    "content": {
-      "format": "single_choice",
-      "options": [
-        { "id": "c1", "text": "am" },
-        { "id": "c2", "text": "is" },
-        { "id": "c3", "text": "are" },
-        { "id": "c4", "text": "be" }
-      ]
-    },
-    "answer_key": {
-      "correct_choice_id": "c1"
-    },
-    "explanation": "С местоимением I используется форма am."
-  },
-  {
-    "id": 910002,
-    "module_id": 900001,
-    "position": 2,
-    "type": "grammar_brackets",
-    "instruction": "Выберите правильный вариант.",
-    "question_text": "She ___ (like) coffee.",
-    "content": {
-      "format": "single_choice",
-      "options": [
-        { "id": "c1", "text": "like" },
-        { "id": "c2", "text": "likes" },
-        { "id": "c3", "text": "liking" },
-        { "id": "c4", "text": "liked" }
-      ]
-    },
-    "answer_key": {
-      "correct_choice_id": "c2"
-    },
-    "explanation": "В Present Simple с she к глаголу добавляется -s."
-  },
-  {
-    "id": 910003,
-    "module_id": 900001,
-    "position": 3,
-    "type": "vocabulary_context_choice",
-    "instruction": "Выберите правильный вариант.",
-    "question_text": "They ___ to school every day.",
-    "content": {
-      "format": "single_choice",
-      "options": [
-        { "id": "c1", "text": "go" },
-        { "id": "c2", "text": "goes" },
-        { "id": "c3", "text": "going" },
-        { "id": "c4", "text": "gone" }
-      ]
-    },
-    "answer_key": {
-      "correct_choice_id": "c1"
-    },
-    "explanation": "С they используется форма go."
-  },
-  {
     "id": 910101,
     "module_id": 900101,
     "position": 1,
@@ -72,10 +9,22 @@
     "content": {
       "format": "single_choice",
       "options": [
-        { "id": "c1", "text": "passport" },
-        { "id": "c2", "text": "recipe" },
-        { "id": "c3", "text": "invoice" },
-        { "id": "c4", "text": "toolbox" }
+        {
+          "id": "c1",
+          "text": "passport"
+        },
+        {
+          "id": "c2",
+          "text": "recipe"
+        },
+        {
+          "id": "c3",
+          "text": "invoice"
+        },
+        {
+          "id": "c4",
+          "text": "toolbox"
+        }
       ]
     },
     "answer_key": {
@@ -93,24 +42,60 @@
     "content": {
       "format": "matching",
       "left_items": [
-        { "id": "w1", "text": "passport" },
-        { "id": "w2", "text": "luggage" },
-        { "id": "w3", "text": "boarding pass" },
-        { "id": "w4", "text": "delay" }
+        {
+          "id": "w1",
+          "text": "passport"
+        },
+        {
+          "id": "w2",
+          "text": "luggage"
+        },
+        {
+          "id": "w3",
+          "text": "boarding pass"
+        },
+        {
+          "id": "w4",
+          "text": "delay"
+        }
       ],
       "right_items": [
-        { "id": "r1", "text": "посадочный талон" },
-        { "id": "r2", "text": "багаж" },
-        { "id": "r3", "text": "задержка" },
-        { "id": "r4", "text": "паспорт" }
+        {
+          "id": "r1",
+          "text": "посадочный талон"
+        },
+        {
+          "id": "r2",
+          "text": "багаж"
+        },
+        {
+          "id": "r3",
+          "text": "задержка"
+        },
+        {
+          "id": "r4",
+          "text": "паспорт"
+        }
       ]
     },
     "answer_key": {
       "pairs": [
-        { "left_id": "w1", "right_id": "r4" },
-        { "left_id": "w2", "right_id": "r2" },
-        { "left_id": "w3", "right_id": "r1" },
-        { "left_id": "w4", "right_id": "r3" }
+        {
+          "left_id": "w1",
+          "right_id": "r4"
+        },
+        {
+          "left_id": "w2",
+          "right_id": "r2"
+        },
+        {
+          "left_id": "w3",
+          "right_id": "r1"
+        },
+        {
+          "left_id": "w4",
+          "right_id": "r3"
+        }
       ]
     },
     "explanation": "Passport - паспорт, luggage - багаж, boarding pass - посадочный талон, delay - задержка."
@@ -125,24 +110,60 @@
     "content": {
       "format": "matching",
       "left_items": [
-        { "id": "w1", "text": "passport" },
-        { "id": "w2", "text": "luggage" },
-        { "id": "w3", "text": "boarding pass" },
-        { "id": "w4", "text": "delay" }
+        {
+          "id": "w1",
+          "text": "passport"
+        },
+        {
+          "id": "w2",
+          "text": "luggage"
+        },
+        {
+          "id": "w3",
+          "text": "boarding pass"
+        },
+        {
+          "id": "w4",
+          "text": "delay"
+        }
       ],
       "right_items": [
-        { "id": "r1", "text": "bags and cases you take on a trip" },
-        { "id": "r2", "text": "a card you show before getting on a plane" },
-        { "id": "r3", "text": "an official document that proves who you are" },
-        { "id": "r4", "text": "a situation when something happens later than planned" }
+        {
+          "id": "r1",
+          "text": "bags and cases you take on a trip"
+        },
+        {
+          "id": "r2",
+          "text": "a card you show before getting on a plane"
+        },
+        {
+          "id": "r3",
+          "text": "an official document that proves who you are"
+        },
+        {
+          "id": "r4",
+          "text": "a situation when something happens later than planned"
+        }
       ]
     },
     "answer_key": {
       "pairs": [
-        { "left_id": "w1", "right_id": "r3" },
-        { "left_id": "w2", "right_id": "r1" },
-        { "left_id": "w3", "right_id": "r2" },
-        { "left_id": "w4", "right_id": "r4" }
+        {
+          "left_id": "w1",
+          "right_id": "r3"
+        },
+        {
+          "left_id": "w2",
+          "right_id": "r1"
+        },
+        {
+          "left_id": "w3",
+          "right_id": "r2"
+        },
+        {
+          "left_id": "w4",
+          "right_id": "r4"
+        }
       ]
     },
     "explanation": "Passport - документ, luggage - багаж, boarding pass - карта для посадки, delay - задержка."
@@ -157,10 +178,22 @@
     "content": {
       "format": "single_choice",
       "options": [
-        { "id": "c1", "text": "destination" },
-        { "id": "c2", "text": "souvenir" },
-        { "id": "c3", "text": "delay" },
-        { "id": "c4", "text": "currency" }
+        {
+          "id": "c1",
+          "text": "destination"
+        },
+        {
+          "id": "c2",
+          "text": "souvenir"
+        },
+        {
+          "id": "c3",
+          "text": "delay"
+        },
+        {
+          "id": "c4",
+          "text": "currency"
+        }
       ]
     },
     "answer_key": {
@@ -178,10 +211,22 @@
     "content": {
       "format": "single_choice",
       "options": [
-        { "id": "c1", "text": "send" },
-        { "id": "c2", "text": "sends" },
-        { "id": "c3", "text": "sent" },
-        { "id": "c4", "text": "sending" }
+        {
+          "id": "c1",
+          "text": "send"
+        },
+        {
+          "id": "c2",
+          "text": "sends"
+        },
+        {
+          "id": "c3",
+          "text": "sent"
+        },
+        {
+          "id": "c4",
+          "text": "sending"
+        }
       ]
     },
     "answer_key": {
@@ -199,10 +244,22 @@
     "content": {
       "format": "single_choice",
       "options": [
-        { "id": "c1", "text": "worked" },
-        { "id": "c2", "text": "have worked" },
-        { "id": "c3", "text": "work" },
-        { "id": "c4", "text": "will work" }
+        {
+          "id": "c1",
+          "text": "worked"
+        },
+        {
+          "id": "c2",
+          "text": "have worked"
+        },
+        {
+          "id": "c3",
+          "text": "work"
+        },
+        {
+          "id": "c4",
+          "text": "will work"
+        }
       ]
     },
     "answer_key": {
@@ -222,19 +279,54 @@
       "source_text": "Мы закончим встречу в три часа.",
       "target_language": "en",
       "word_bank": [
-        { "id": "t1", "text": "We" },
-        { "id": "t2", "text": "will" },
-        { "id": "t3", "text": "finish" },
-        { "id": "t4", "text": "the" },
-        { "id": "t5", "text": "meeting" },
-        { "id": "t6", "text": "at" },
-        { "id": "t7", "text": "three" },
-        { "id": "t8", "text": "apple" },
-        { "id": "t9", "text": "airport" }
+        {
+          "id": "t1",
+          "text": "We"
+        },
+        {
+          "id": "t2",
+          "text": "will"
+        },
+        {
+          "id": "t3",
+          "text": "finish"
+        },
+        {
+          "id": "t4",
+          "text": "the"
+        },
+        {
+          "id": "t5",
+          "text": "meeting"
+        },
+        {
+          "id": "t6",
+          "text": "at"
+        },
+        {
+          "id": "t7",
+          "text": "three"
+        },
+        {
+          "id": "t8",
+          "text": "apple"
+        },
+        {
+          "id": "t9",
+          "text": "airport"
+        }
       ]
     },
     "answer_key": {
-      "token_ids": ["t1", "t2", "t3", "t4", "t5", "t6", "t7"],
+      "token_ids": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7"
+      ],
       "correct_translation": "We will finish the meeting at three."
     },
     "explanation": "Порядок: подлежащее, will, глагол, дополнение и обстоятельство времени. Apple и airport лишние."
@@ -271,7 +363,13 @@
     "content": {
       "format": "free_text",
       "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task.",
-      "vocabulary": ["algorithm", "steps", "problem", "solution", "code"]
+      "vocabulary": [
+        "algorithm",
+        "steps",
+        "problem",
+        "solution",
+        "code"
+      ]
     },
     "answer_key": {
       "rubric": {
@@ -294,10 +392,22 @@
     "content": {
       "format": "single_choice",
       "options": [
-        { "id": "c1", "text": "algorithm" },
-        { "id": "c2", "text": "apple" },
-        { "id": "c3", "text": "airport" },
-        { "id": "c4", "text": "animal" }
+        {
+          "id": "c1",
+          "text": "algorithm"
+        },
+        {
+          "id": "c2",
+          "text": "apple"
+        },
+        {
+          "id": "c3",
+          "text": "airport"
+        },
+        {
+          "id": "c4",
+          "text": "animal"
+        }
       ]
     },
     "answer_key": {
@@ -315,24 +425,60 @@
     "content": {
       "format": "matching",
       "left_items": [
-        { "id": "w1", "text": "algorithm" },
-        { "id": "w2", "text": "database" },
-        { "id": "w3", "text": "variable" },
-        { "id": "w4", "text": "function" }
+        {
+          "id": "w1",
+          "text": "algorithm"
+        },
+        {
+          "id": "w2",
+          "text": "database"
+        },
+        {
+          "id": "w3",
+          "text": "variable"
+        },
+        {
+          "id": "w4",
+          "text": "function"
+        }
       ],
       "right_items": [
-        { "id": "r1", "text": "переменная" },
-        { "id": "r2", "text": "алгоритм" },
-        { "id": "r3", "text": "функция" },
-        { "id": "r4", "text": "база данных" }
+        {
+          "id": "r1",
+          "text": "переменная"
+        },
+        {
+          "id": "r2",
+          "text": "алгоритм"
+        },
+        {
+          "id": "r3",
+          "text": "функция"
+        },
+        {
+          "id": "r4",
+          "text": "база данных"
+        }
       ]
     },
     "answer_key": {
       "pairs": [
-        { "left_id": "w1", "right_id": "r2" },
-        { "left_id": "w2", "right_id": "r4" },
-        { "left_id": "w3", "right_id": "r1" },
-        { "left_id": "w4", "right_id": "r3" }
+        {
+          "left_id": "w1",
+          "right_id": "r2"
+        },
+        {
+          "left_id": "w2",
+          "right_id": "r4"
+        },
+        {
+          "left_id": "w3",
+          "right_id": "r1"
+        },
+        {
+          "left_id": "w4",
+          "right_id": "r3"
+        }
       ]
     },
     "explanation": "Algorithm - алгоритм, database - база данных, variable - переменная, function - функция."
@@ -349,19 +495,54 @@
       "source_text": "Я использую алгоритм для решения задач.",
       "target_language": "en",
       "word_bank": [
-        { "id": "t1", "text": "problems" },
-        { "id": "t2", "text": "I" },
-        { "id": "t3", "text": "apple" },
-        { "id": "t4", "text": "an" },
-        { "id": "t5", "text": "solve" },
-        { "id": "t6", "text": "algorithm" },
-        { "id": "t7", "text": "airport" },
-        { "id": "t8", "text": "to" },
-        { "id": "t9", "text": "use" }
+        {
+          "id": "t1",
+          "text": "problems"
+        },
+        {
+          "id": "t2",
+          "text": "I"
+        },
+        {
+          "id": "t3",
+          "text": "apple"
+        },
+        {
+          "id": "t4",
+          "text": "an"
+        },
+        {
+          "id": "t5",
+          "text": "solve"
+        },
+        {
+          "id": "t6",
+          "text": "algorithm"
+        },
+        {
+          "id": "t7",
+          "text": "airport"
+        },
+        {
+          "id": "t8",
+          "text": "to"
+        },
+        {
+          "id": "t9",
+          "text": "use"
+        }
       ]
     },
     "answer_key": {
-      "token_ids": ["t2", "t9", "t4", "t6", "t8", "t5", "t1"],
+      "token_ids": [
+        "t2",
+        "t9",
+        "t4",
+        "t6",
+        "t8",
+        "t5",
+        "t1"
+      ],
       "correct_translation": "I use an algorithm to solve problems."
     },
     "explanation": "Порядок: подлежащее, сказуемое, дополнение и цель действия. Apple и airport не используются."
@@ -398,7 +579,13 @@
     "content": {
       "format": "free_text",
       "context": "An algorithm is a set of steps to solve a problem. A function is a block of code that does a task.",
-      "vocabulary": ["algorithm", "steps", "problem", "solution", "code"]
+      "vocabulary": [
+        "algorithm",
+        "steps",
+        "problem",
+        "solution",
+        "code"
+      ]
     },
     "answer_key": {
       "rubric": {

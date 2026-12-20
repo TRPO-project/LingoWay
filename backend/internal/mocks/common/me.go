@@ -1,9 +1,11 @@
-package mocks
+package common
 
 import (
 	"encoding/json"
 	"net/http"
 
+	"lingoway/internal/mocks"
+	"lingoway/internal/mocks/placement"
 	"lingoway/internal/models/users"
 
 	"gorm.io/gorm"
@@ -13,12 +15,16 @@ import (
 const mockLevel = "B2"
 
 func init() {
-	registerPatch(patchRule{method: http.MethodGet, path: "/api/me", apply: patchMe})
+	mocks.RegisterPatch(mocks.PatchRule{
+		Method: http.MethodGet,
+		Path:   "/api/me",
+		Apply:  patchMe,
+	})
 }
 
-// patchMe дополняет GET /api/me полями пользователя из БД и уровнем-фикстурой.
-// Сейчас обработчик отдаёт только user_id и role. Когда он начнёт возвращать
-// полный объект User, правило можно удалить.
+// patchMe дополняет GET /api/me полями пользователя из БД и уровнем. Уровень
+// берётся из результата Placement Test, а до его прохождения остаётся B2.
+// Когда обработчик начнёт возвращать полный объект User, правило можно удалить.
 func patchMe(request *http.Request, body []byte, db *gorm.DB) []byte {
 	if db == nil {
 		return body
@@ -46,17 +52,17 @@ func patchMe(request *http.Request, body []byte, db *gorm.DB) []byte {
 	if err != nil {
 		return body
 	}
-	addIfMissing(fields, "id", user.ID)
-	addIfMissing(fields, "email", user.Email)
-	addIfMissing(fields, "name", user.Name)
-	addIfMissing(fields, "role", user.Role)
-	addIfMissing(fields, "is_blocked", user.IsBlocked)
-	addIfMissing(fields, "created_at", user.CreatedAt)
+	mocks.AddIfMissing(fields, "id", user.ID)
+	mocks.AddIfMissing(fields, "email", user.Email)
+	mocks.AddIfMissing(fields, "name", user.Name)
+	mocks.AddIfMissing(fields, "role", user.Role)
+	mocks.AddIfMissing(fields, "is_blocked", user.IsBlocked)
+	mocks.AddIfMissing(fields, "created_at", user.CreatedAt)
 	level := mockLevel
-	if placementLevel := placementLevelForUser(userID); placementLevel != "" {
+	if placementLevel := placement.LevelForUser(userID); placementLevel != "" {
 		level = placementLevel
 	}
-	addIfMissing(fields, "level", level)
+	mocks.AddIfMissing(fields, "level", level)
 	patched, err := json.Marshal(fields)
 	if err != nil {
 		return body

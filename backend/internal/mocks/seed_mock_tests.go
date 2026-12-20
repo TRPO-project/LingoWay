@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"lingoway/internal/generation"
-	"lingoway/internal/mocks/fixtures"
 	"lingoway/internal/models"
 	"lingoway/internal/models/llm"
 	"lingoway/internal/models/topics"
@@ -25,11 +24,11 @@ const (
 	mockTopicID       = int64(1)
 )
 
-// seedMockTests добавляет мок-модули и упражнения в обычные таблицы. Сейчас
-// GET /api/modules/{id} и /exercises отдают только модули, созданные из материала
-// через LLM, поэтому мок-модули дополнительно получают служебного владельца,
-// материал и успешный llm_request. На реальном бэкенде тесты должны быть обычными
-// модулями программы обучения, без этого обходного пути.
+// seedMockTests добавляет мок-модули и упражнения из зарегистрированных фикстур
+// в обычные таблицы. Сейчас GET /api/modules/{id} и /exercises отдают только модули,
+// созданные из материала через LLM, поэтому мок-модули дополнительно получают
+// служебного владельца, материал и успешный llm_request. На реальном бэкенде тесты
+// должны быть обычными модулями программы обучения, без этого обходного пути.
 func seedMockTests(db *gorm.DB) error {
 	if db == nil {
 		return nil
@@ -45,7 +44,7 @@ func seedMockTests(db *gorm.DB) error {
 			return err
 		}
 
-		for _, fixtureModule := range fixtures.Modules() {
+		for _, fixtureModule := range registeredFixtureModules() {
 			var existing topics.Module
 			err := tx.Where("id = ?", fixtureModule.ID).Take(&existing).Error
 			switch {
@@ -84,7 +83,7 @@ func seedMockTests(db *gorm.DB) error {
 				return fmt.Errorf("create mock module %d: %w", fixtureModule.ID, err)
 			}
 
-			fixtureExercises := fixtures.ModuleExercises(fixtureModule.ID)
+			fixtureExercises := fixtureModule.Exercises
 			exerciseRows := make([]topics.Exercise, 0, len(fixtureExercises))
 			for _, fixtureExercise := range fixtureExercises {
 				content, err := json.Marshal(fixtureExercise.Content)

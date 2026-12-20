@@ -1,4 +1,5 @@
-// Дашборд пользователя. Маршрут добавлен только в моки и пока не описан в контракте.
+// Дашборд пользователя. Маршрут добавлен только в моки; он вынесен в раздел
+// "Необходимо реализовать API" в docs/CONTRACTS.md и отсутствует в OpenAPI.
 import { ApiError, apiFetch } from './client.js';
 
 export async function getDashboard(token, { signal } = {}) {

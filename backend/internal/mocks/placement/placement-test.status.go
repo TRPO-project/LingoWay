@@ -1,20 +1,21 @@
-package mocks
+package placement
 
 import (
 	"net/http"
 
 	"lingoway/internal/middleware"
+	"lingoway/internal/mocks"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
 func init() {
-	registerRoute(routeMock{
-		method:       http.MethodGet,
-		path:         "/api/placement-test/status",
-		requiresAuth: true,
-		handler:      getPlacementStatus,
+	mocks.RegisterRoute(mocks.RouteMock{
+		Method:       http.MethodGet,
+		Path:         "/api/placement-test/status",
+		RequiresAuth: true,
+		Handler:      getPlacementStatus,
 	})
 }
 
@@ -23,7 +24,7 @@ func init() {
 func getPlacementStatus(c *gin.Context, _ *gorm.DB) {
 	claims, ok := middleware.GetClaims(c)
 	if !ok {
-		writeMockError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Требуется вход в систему.")
+		mocks.WriteError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Требуется вход в систему.")
 		return
 	}
 	record, completed := placementForUser(claims.UserID)

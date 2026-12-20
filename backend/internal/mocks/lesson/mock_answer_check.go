@@ -1,10 +1,10 @@
-package mocks
+package lesson
 
 import (
 	"encoding/json"
 	"strings"
 
-	"lingoway/internal/mocks/fixtures"
+	"lingoway/internal/mocks"
 )
 
 type answerPayload struct {
@@ -55,7 +55,7 @@ func optionIDs(options []exerciseOption) map[string]bool {
 	return result
 }
 
-func checkMockAnswer(exercise fixtures.Exercise, payload answerPayload) (pending bool, score float64, validation string) {
+func checkMockAnswer(exercise mocks.FixtureExercise, payload answerPayload) (pending bool, score float64, validation string) {
 	var content exerciseContent
 	if err := decodeFixtureMap(exercise.Content, &content); err != nil {
 		return false, 0, "Некорректные данные задания."

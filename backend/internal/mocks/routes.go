@@ -7,19 +7,20 @@ import (
 	"gorm.io/gorm"
 )
 
-// routeMock описывает эндпоинт, которого нет в реальном API. Файл эндпоинта
+// RouteMock описывает эндпоинт, которого нет в реальном API. Пакет страницы
 // регистрирует такой маршрут в init().
-type routeMock struct {
-	method       string
-	path         string
-	requiresAuth bool
-	handler      func(*gin.Context, *gorm.DB)
+type RouteMock struct {
+	Method       string
+	Path         string
+	RequiresAuth bool
+	Handler      func(*gin.Context, *gorm.DB)
 }
 
-// routeMocks собирает маршруты из файлов конкретных эндпоинтов.
-var routeMocks []routeMock
+// routeMocks собирает маршруты из пакетов страниц.
+var routeMocks []RouteMock
 
-func registerRoute(mock routeMock) {
+// RegisterRoute добавляет мок-маршрут в общий реестр.
+func RegisterRoute(mock RouteMock) {
 	routeMocks = append(routeMocks, mock)
 }
 
@@ -31,14 +32,14 @@ func registerRoutes(router *gin.Engine, db *gorm.DB) {
 		existing[route.Method+" "+route.Path] = true
 	}
 	for _, mock := range routeMocks {
-		if existing[mock.method+" "+mock.path] {
+		if existing[mock.Method+" "+mock.Path] {
 			continue
 		}
 		handlers := make([]gin.HandlerFunc, 0, 3)
-		if mock.requiresAuth {
+		if mock.RequiresAuth {
 			handlers = append(handlers, middleware.Auth(), middleware.ActiveUser(db))
 		}
-		handlers = append(handlers, func(c *gin.Context) { mock.handler(c, db) })
-		router.Handle(mock.method, mock.path, handlers...)
+		handlers = append(handlers, func(c *gin.Context) { mock.Handler(c, db) })
+		router.Handle(mock.Method, mock.Path, handlers...)
 	}
 }

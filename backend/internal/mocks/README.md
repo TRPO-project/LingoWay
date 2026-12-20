@@ -5,42 +5,54 @@
 ответы существующих эндпоинтов дополняются после их выполнения, а недостающие маршруты
 регистрируются отдельно.
 
-## Имена файлов
+## Структура
 
-Файл называется по пути эндпоинта после `/api/`. Слэши заменяются точками, фигурные
-скобки параметров убираются. Один файл может содержать несколько методов одного пути.
+Моки и фикстуры сгруппированы по папкам страниц:
 
-- `/api/me`: `me.go`
-- `/api/users/idklmao`: `users.idklmao.go`
-- `/api/me/topics`: `me.topics.go`
-- `/api/exercises/{id}/answers`: `exercises.id.answers.go`
+- `common/` - patch `GET /api/me` для шапки и всех страниц.
+- `dashboard/` - `GET /api/me/dashboard` и `fixtures/dashboard.json`.
+- `lesson/` - `GET /api/lessons/{id}`, `POST /api/exercises/{id}/answers`,
+  `GET /api/answers/{id}` и фикстуры уроков, модулей и упражнений. Ответы из этой папки
+  использует и Lesson, и Placement Test: у них общий тестовый плеер.
+- `placement/` - `GET /api/placement-test/status`, `POST /api/placement-test/finish`
+  и фикстуры Placement Test.
+- `practice/` - `GET /api/lessons` и `fixtures/lessons.json`.
+- `topicsgoals/` - `GET` и `PATCH /api/me/preferences`.
 
-Файл сам регистрирует свои моки в `init()`:
+В корне пакета остаются общий `Wrap`, реестры маршрутов и patch-правил, ошибки,
+сидирование и типы фикстур. Пакеты страниц регистрируются в `init()`, поэтому
+`backend/cmd/main.go` импортирует их через blank-import.
 
-- если эндпоинт уже есть в реальном API и в ответ нужно добавить поля, используется
-  `registerPatch` с `patchRule`;
-- если эндпоинта нет вообще, используется `registerRoute` с `routeMock`. Такие маршруты
-  добавляются, только если в роутере нет настоящего эндпоинта с тем же методом и путём.
+## Регистрация
+
+Пакет страницы сам регистрирует свои моки в `init()`:
+
+- для дополнения ответа реального API используется `mocks.RegisterPatch` с `mocks.PatchRule`;
+- для отсутствующего эндпоинта используется `mocks.RegisterRoute` с `mocks.RouteMock`.
+  Такой маршрут добавляется, только если в роутере нет настоящего эндпоинта с тем же
+  методом и путём;
+- для фикстур используется `mocks.RegisterFixtureModules`.
 
 ## Сейчас замокано
 
-- `/api/me`: `me.go`, поля пользователя из БД; уровень `B2` по умолчанию, а после
+- `GET /api/me`: `common/me.go`, поля пользователя из БД; уровень `B2` по умолчанию, а после
   прохождения Placement Test - уровень из мок-результата.
-- `/api/me/preferences`: `me.preferences.go`, `GET` и `PATCH` целей и недельной нагрузки;
+- `GET /api/me/preferences`, `PATCH /api/me/preferences`: `topicsgoals/me.preferences.go`;
   значения хранятся в памяти процесса.
-- `/api/lessons` и `/api/lessons/{id}`: данные из `fixtures/lessons.json`.
-- `/api/exercises/{id}/answers` и `/api/answers/{id}`: проверка закрытых заданий по
-  `fixtures/exercises.json`, для открытых ответ создаётся `pending` и затем сразу
-  становится `checked` с фиксированной оценкой. Ответы хранятся в памяти процесса.
-- `/api/placement-test/status` и `/api/placement-test/finish`: статус и завершение
-  Placement Test. Результат и уровень хранятся в памяти процесса и сбрасываются при
-  перезапуске бэкенда.
-- `/api/me/dashboard`: статичные данные пользовательского дашборда. Значения не связаны
-  с реальным прогрессом, потому что учёта активности, слов, минут и рекомендаций пока нет.
+- `GET /api/lessons`: `practice/lessons.go`.
+- `GET /api/lessons/{id}`: `lesson/lessons.id.go`.
+- `GET /api/me/dashboard`: `dashboard/me.dashboard.go` и `dashboard/fixtures/dashboard.json`.
+  Значения статичны и не связаны с реальным прогрессом.
+- `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
+  проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
+  с фиксированной оценкой. Ответы хранятся в памяти процесса.
+- `GET /api/placement-test/status`, `POST /api/placement-test/finish`: `placement/`.
+  Результат и уровень хранятся в памяти процесса и сбрасываются при перезапуске бэкенда.
 
 ## Мок-маршруты без контракта
 
-Эти маршруты есть только в моках и отсутствуют в OpenAPI:
+Эти маршруты есть только в моках. Они вынесены в раздел «Необходимо реализовать API»
+в начале [docs/CONTRACTS.md](../../../docs/CONTRACTS.md) и отсутствуют в OpenAPI:
 
 - `GET /api/me/dashboard`.
 - `GET` и `PATCH /api/me/preferences`.
@@ -48,12 +60,20 @@
 
 ## Уроки и тесты
 
-`fixtures/` содержит 5 мок-модулей с 17 упражнениями: 4 модуля уроков с 14 заданиями
-всех девяти типов и модуль Placement Test с 3 вопросами. При старте `seed_mock_tests.go`
-записывает их в обычные таблицы `modules` и `exercises`, чтобы фронтенд ходил в настоящие
-`GET /api/modules/{id}` и `/exercises`. Так как эти read-маршруты сейчас отдают только
-модули из материала, мок дополнительно создаёт служебного пользователя, материал и
-`llm_request`. Подробности и список ID - в `fixtures/README.md`.
+`lesson/fixtures/` содержит 4 мок-модуля (900101-900104) с 14 упражнениями всех девяти
+типов, а `placement/fixtures/` - модуль Placement Test (900001) с 3 вопросами.
+При старте `seed_mock_tests.go` записывает их в обычные таблицы `modules` и `exercises`,
+чтобы фронтенд ходил в настоящие `GET /api/modules/{id}` и `/exercises`. Так как эти
+read-маршруты сейчас отдают только модули из материала, мок дополнительно создаёт
+служебного пользователя, материал и `llm_request`.
+
+| Папка | Модуль | Урок | Тема | Что проверяет |
+|---|---|---|---|---|
+| `lesson/fixtures` | `900101` | `920101` | Путешествия | 4 лексических типа |
+| `lesson/fixtures` | `900102` | `920102` | Бизнес | 3 грамматических типа |
+| `lesson/fixtures` | `900103` | `920103` | IT | 2 открытых вопроса |
+| `lesson/fixtures` | `900104` | `920104` | IT | Смешанный тест, 5 вопросов |
+| `placement/fixtures` | `900001` | нет | IT | Placement Test, 3 вопроса A1 |
 
 Опубликованные модули нельзя менять из-за триггеров БД, поэтому существующие мок-модули
 не перезаписываются. Для обновления фикстур удалите модули `900001`-`900104` и
