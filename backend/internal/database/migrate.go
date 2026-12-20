@@ -46,6 +46,8 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			&topics.Exercise{}, &llm.Answer{}, &llm.LLMRequest{},
 			&topics.CatalogMaterial{}, &topics.CatalogMaterialFavorite{},
 			&topics.UserTopic{},
+			&topics.CourseExercise{}, &topics.CourseModule{},
+			&topics.CourseModuleTopic{}, &topics.CourseModuleExercise{},
 		); err != nil {
 			return fmt.Errorf("auto-migrate models: %w", err)
 		}
