@@ -9,6 +9,7 @@ import (
 
 	"lingoway/internal/models"
 	"lingoway/internal/models/topics"
+	"lingoway/internal/models/users"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -361,6 +362,9 @@ func (s *Service) SubmitAnswer(ctx context.Context, userID, questionID int64, re
 			}).Error; err != nil {
 				return fmt.Errorf("complete placement session: %w", err)
 			}
+			if err := setUserLevelTx(tx, userID, finalLevel); err != nil {
+				return fmt.Errorf("save placement level: %w", err)
+			}
 			view = completedStepView(session)
 			return nil
 		}
@@ -432,6 +436,9 @@ func (s *Service) FinishAdaptiveSession(ctx context.Context, userID int64) (Fini
 			"completed_at":               session.CompletedAt,
 		}).Error; err != nil {
 			return fmt.Errorf("finish adaptive placement session: %w", err)
+		}
+		if err := setUserLevelTx(tx, userID, finalLevel); err != nil {
+			return fmt.Errorf("save placement level: %w", err)
 		}
 
 		result = FinishResult{
@@ -586,6 +593,9 @@ func (s *Service) FinishWithAnswerIDs(ctx context.Context, userID int64, answerI
 				return fmt.Errorf("save placement result: %w", err)
 			}
 		}
+		if err := setUserLevelTx(tx, userID, finalLevel); err != nil {
+			return fmt.Errorf("save placement level: %w", err)
+		}
 
 		result = FinishResult{
 			Completed:   true,
@@ -614,6 +624,12 @@ func lockUserTx(tx *gorm.DB, userID int64) error {
 		return ErrUserNotFound
 	}
 	return nil
+}
+
+// setUserLevelTx сохраняет итоговый уровень пользователя, чтобы его видели
+// последующие запросы профиля и генерация программы.
+func setUserLevelTx(tx *gorm.DB, userID int64, level models.CEFRLevel) error {
+	return tx.Model(&users.User{}).Where("id = ?", userID).Update("level", level).Error
 }
 
 func countAvailableQuestionsTx(tx *gorm.DB) (int64, error) {

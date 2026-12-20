@@ -1,17 +1,14 @@
-// Экран урока: теория и лексика -> упражнения -> итог.
+// Экран урока: теория и лексика (если есть) -> упражнения -> итог.
 // API страницы:
-//   GET  /api/lessons/{id}             - мок; нет в OpenAPI и реальном API, вынесен в
-//                                          раздел "Необходимо реализовать API".
-//   GET  /api/modules/{id}/exercises   - реализовано
-//   POST /api/exercises/{id}/answers   - mock, в контракте есть, в бэкенде нет
-//   GET  /api/answers/{id}             - mock, в контракте есть, в бэкенде нет
-// Нет в API:
-//   сущности урока, программы, сохранения результата и прогресса урока.
+//   GET  /api/lessons/{lesson_id}                                  - детали урока.
+//   GET  /api/lessons/{lesson_id}/exercises                        - задания урока.
+//   POST /api/lessons/{lesson_id}/exercises/{exercise_id}/answers  - проверка ответа.
+// Курсовые уроки не содержат теории и словаря: fields theory и vocabulary приходят пустыми.
 
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getLesson } from '../api/lessonsApi.js';
-import { getModuleExercises, submitAnswer } from '../api/testingApi.js';
+import { getLessonExercises, submitLessonAnswer } from '../api/testingApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 import TestPlayer from '../features/test-player/TestPlayer.jsx';
@@ -39,6 +36,7 @@ function isAuthError(error) {
 export default function LessonPage() {
   const { lessonId } = useParams();
   const { token, signOut } = useAuth();
+  const navigate = useNavigate();
   const [lesson, setLesson] = useState(null);
   const [exercises, setExercises] = useState([]);
   const [phase, setPhase] = useState('theory');
@@ -62,7 +60,10 @@ export default function LessonPage() {
         const lessonData = await getLesson(token, lessonId, { signal: controller.signal });
         if (!active) return;
         setLesson(lessonData);
-        const exerciseData = await getModuleExercises(lessonData.module_id, {
+        setPhase(
+          (lessonData.theory?.length || lessonData.vocabulary?.length) ? 'theory' : 'practice',
+        );
+        const exerciseData = await getLessonExercises(lessonId, {
           token,
           signal: controller.signal,
         });
@@ -72,6 +73,10 @@ export default function LessonPage() {
         if (!active || requestError?.name === 'AbortError') return;
         if (isAuthError(requestError)) {
           signOut();
+          return;
+        }
+        if (requestError?.code === 'PLACEMENT_REQUIRED') {
+          navigate('/placement-test', { replace: true });
           return;
         }
         setError(requestError?.message || 'Не удалось загрузить урок.');
@@ -85,11 +90,11 @@ export default function LessonPage() {
       active = false;
       controller.abort();
     };
-  }, [token, signOut, lessonId]);
+  }, [token, signOut, lessonId, navigate]);
 
   async function checkAnswer(exercise, response) {
     try {
-      return await submitAnswer(token, exercise.id, response);
+      return await submitLessonAnswer(token, lessonId, exercise.id, response);
     } catch (requestError) {
       if (isAuthError(requestError)) signOut();
       throw requestError;
@@ -114,7 +119,9 @@ export default function LessonPage() {
     window.scrollTo(0, 0);
   }
 
-  const activeStep = PHASES.findIndex((item) => item.id === phase);
+  const hasTheory = Boolean(lesson?.theory?.length || lesson?.vocabulary?.length);
+  const activePhase = phase === 'theory' && !hasTheory ? 'practice' : phase;
+  const activeStep = PHASES.findIndex((item) => item.id === activePhase);
   const total = exercises.length;
   const correct = results.filter((result) => Boolean(result?.is_correct)).length;
   const score = total > 0 ? Math.round((correct / total) * 100) : 0;
@@ -145,7 +152,7 @@ export default function LessonPage() {
 
               {error && <div className="lessonflow-error" role="alert">{error}</div>}
 
-              {phase === 'theory' && (
+              {activePhase === 'theory' && (
                 <div className="lessonflow-layout">
                   <div className="lessonflow-main">
                     <section className="lessonflow-card">
@@ -202,7 +209,7 @@ export default function LessonPage() {
                 </div>
               )}
 
-              {phase === 'practice' && (
+              {activePhase === 'practice' && (
                 <TestPlayer
                   exercises={exercises}
                   onSubmit={checkAnswer}
@@ -210,7 +217,7 @@ export default function LessonPage() {
                 />
               )}
 
-              {phase === 'result' && (
+              {activePhase === 'result' && (
                 <section className="lessonflow-result" aria-labelledby="lesson-result-title">
                   <p className="lessonflow-result-kicker">Итог урока</p>
                   <h2 className="lessonflow-result-title" id="lesson-result-title">

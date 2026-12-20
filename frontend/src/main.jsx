@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import DailyTask from './pages/DailyTask.jsx';
 import Home from './pages/Home.jsx';
 import LessonPage from './pages/Lesson.jsx';
 import PlacementTest from './pages/PlacementTest.jsx';
@@ -46,16 +47,44 @@ createRoot(document.getElementById('root')).render(
           element={<RequireAuth><TopicsGoals /></RequireAuth>}
         />
         <Route
+          path="/daily-task"
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <DailyTask />
+              </RequirePlacement>
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/program"
-          element={<RequireAuth><Program /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <Program />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/practice"
-          element={<RequireAuth><Practice /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <Practice />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/lessons/:lessonId"
-          element={<RequireAuth><LessonPage /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <LessonPage />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/materials"

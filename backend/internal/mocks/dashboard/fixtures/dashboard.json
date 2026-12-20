@@ -32,7 +32,7 @@
       "id": "vocabulary-10",
       "kind": "vocabulary",
       "title": "10 минут лексики",
-      "href": "/lessons/920101"
+      "href": "/practice"
     },
     {
       "id": "listening-1",
@@ -44,7 +44,7 @@
       "id": "review-12",
       "kind": "review",
       "title": "Повторить 12 слов",
-      "href": "/lessons/920101"
+      "href": "/practice"
     }
   ]
 }

@@ -1,21 +1,17 @@
-// Экран Placement Test: вопросы теста уровня и итог.
+// Экран Placement Test: адаптивные вопросы и итог.
 // API страницы:
-//   GET  /api/placement-test/status       - маршрут описан в контракте, пока только мок
-//   GET  /api/modules/900001/exercises    - реализовано, вопросы берутся из мок-модуля
-//   POST /api/exercises/{id}/answers      - мок, в контракте есть, в бэкенде нет
-//   GET  /api/answers/{id}                - мок, в контракте есть, в бэкенде нет
-//   POST /api/placement-test/finish       - маршрут описан в контракте, пока только мок
-// Нет в реальном API:
-//   сохранение результата Placement Test, адаптивная логика и подсчёт CEFR-уровня.
+//   GET  /api/placement-test/status - пройден ли тест.
+//   POST /api/placement-test/start  - новая сессия или текущий неотвеченный вопрос.
+//   POST /api/placement-test/answer - отправка ответа и следующий вопрос или итог.
+// Все маршруты реальные. После завершения уровень сохраняется в профиле пользователя.
 
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  finishPlacement,
+  answerPlacement,
   getPlacementStatus,
-  PLACEMENT_MODULE_ID,
+  startPlacement,
 } from '../api/placementApi.js';
-import { getModuleExercises, submitAnswer } from '../api/testingApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 import TestPlayer from '../features/test-player/TestPlayer.jsx';
@@ -30,11 +26,9 @@ export default function PlacementTest() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [exercises, setExercises] = useState([]);
+  const [view, setView] = useState(null);
   const [result, setResult] = useState(null);
-  const [finishing, setFinishing] = useState(false);
-  const [finishError, setFinishError] = useState('');
-  const [pendingAnswerIds, setPendingAnswerIds] = useState([]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token) return undefined;
@@ -42,6 +36,8 @@ export default function PlacementTest() {
     let active = true;
     setLoading(true);
     setError('');
+    setView(null);
+    setResult(null);
 
     async function load() {
       try {
@@ -51,13 +47,13 @@ export default function PlacementTest() {
           navigate('/topics', { replace: true });
           return;
         }
-        const items = await getModuleExercises(PLACEMENT_MODULE_ID, {
-          token,
-          signal: controller.signal,
-        });
+        const next = await startPlacement(token, { signal: controller.signal });
         if (!active) return;
-        setExercises(items);
-        setLoading(false);
+        if (next.completed) {
+          navigate('/topics', { replace: true });
+          return;
+        }
+        setView(next);
       } catch (requestError) {
         if (!active || requestError?.name === 'AbortError') return;
         if (isAuthError(requestError)) {
@@ -65,7 +61,8 @@ export default function PlacementTest() {
           return;
         }
         setError(requestError?.message || 'Не удалось загрузить Placement Test.');
-        setLoading(false);
+      } finally {
+        if (active) setLoading(false);
       }
     }
 
@@ -74,45 +71,25 @@ export default function PlacementTest() {
       active = false;
       controller.abort();
     };
-  }, [token, signOut, navigate]);
+  }, [token, signOut, navigate, attempt]);
 
   async function checkAnswer(exercise, response) {
     try {
-      return await submitAnswer(token, exercise.id, response);
+      const next = await answerPlacement(token, exercise.id, response);
+      if (next.completed) {
+        if (next.level && user) {
+          updateUser({ ...user, level: next.level });
+        }
+        setResult(next);
+        setView(null);
+      } else {
+        setView(next);
+      }
+      return next;
     } catch (requestError) {
       if (isAuthError(requestError)) signOut();
       throw requestError;
     }
-  }
-
-  async function sendFinish(answerIds) {
-    setPendingAnswerIds(answerIds);
-    setFinishing(true);
-    setFinishError('');
-    try {
-      const payload = await finishPlacement(token, answerIds);
-      if (payload?.level && user) {
-        updateUser({ ...user, level: payload.level });
-      }
-      setResult(payload);
-    } catch (requestError) {
-      if (isAuthError(requestError)) {
-        signOut();
-        return;
-      }
-      setFinishError(requestError?.message || 'Не удалось завершить Placement Test.');
-    } finally {
-      setFinishing(false);
-    }
-  }
-
-  function handleFinish(attemptResults) {
-    const answerIds = attemptResults.map((item) => item.id);
-    sendFinish(answerIds);
-  }
-
-  function retryFinish() {
-    if (pendingAnswerIds.length > 0) sendFinish(pendingAnswerIds);
   }
 
   return (
@@ -135,15 +112,20 @@ export default function PlacementTest() {
           {!loading && error && (
             <div className="placement-state placement-state--error" role="alert">
               <p>{error}</p>
-              <Link className="ui-btn ui-btn-secondary" to="/">На главную</Link>
+              <div className="placement-state-actions">
+                <button
+                  className="ui-btn ui-btn-primary"
+                  type="button"
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
+                  Повторить
+                </button>
+                <Link className="ui-btn ui-btn-secondary" to="/">На главную</Link>
+              </div>
             </div>
           )}
 
-          {!loading && !error && finishing && (
-            <div className="placement-state" role="status">Подсчитываем результат...</div>
-          )}
-
-          {!loading && !error && !finishing && result && (
+          {!loading && !error && result && (
             <section className="placement-result" aria-labelledby="placement-result-title">
               <p className="placement-result-kicker">Placement Test</p>
               <h2 className="placement-result-title" id="placement-result-title">Тест завершён</h2>
@@ -158,40 +140,16 @@ export default function PlacementTest() {
             </section>
           )}
 
-          {!loading && !error && !finishing && !result && finishError && (
-            <div className="placement-state placement-state--error" role="alert">
-              <p>{finishError}</p>
-              <div className="placement-state-actions">
-                <button
-                  className="ui-btn ui-btn-primary"
-                  type="button"
-                  onClick={retryFinish}
-                  disabled={pendingAnswerIds.length === 0}
-                >
-                  Повторить
-                </button>
-                <button
-                  className="ui-btn ui-btn-secondary"
-                  type="button"
-                  onClick={() => window.location.reload()}
-                >
-                  Начать заново
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && !finishing && !result && !finishError && exercises.length === 0 && (
-            <div className="placement-state placement-state--error" role="alert">
-              В Placement Test пока нет вопросов.
-            </div>
-          )}
-
-          {!loading && !error && !finishing && !result && !finishError && exercises.length > 0 && (
+          {!loading && !error && !result && view?.question && (
             <TestPlayer
-              exercises={exercises}
+              key={`${view.step}:${view.question.id}`}
+              exercises={[view.question]}
               onSubmit={checkAnswer}
-              onFinish={handleFinish}
+              progress={{
+                current: view.step,
+                total: view.total_questions,
+                checked: view.answered_count,
+              }}
               revealFeedback={false}
             />
           )}

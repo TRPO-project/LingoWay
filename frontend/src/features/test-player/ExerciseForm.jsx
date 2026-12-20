@@ -131,5 +131,41 @@ export default function ExerciseForm({ exercise, value, onChange, disabled, ques
     );
   }
 
+  if (format === 'word_recall') {
+    const remembered = value === true;
+    const forgotten = value === false;
+    return (
+      <div className="testplayer-recall">
+        <p className="testplayer-recall-hint">
+          Ответьте честно: это поможет подобрать слова для повторения.
+        </p>
+        <div
+          className="testplayer-recall-actions"
+          role="group"
+          aria-label="Удалось ли вспомнить значение слова"
+        >
+          <button
+            type="button"
+            className={'testplayer-recall-button' + (remembered ? ' is-selected' : '')}
+            aria-pressed={remembered}
+            onClick={() => onChange(true)}
+            disabled={disabled}
+          >
+            Помню
+          </button>
+          <button
+            type="button"
+            className={'testplayer-recall-button' + (forgotten ? ' is-selected' : '')}
+            aria-pressed={forgotten}
+            onClick={() => onChange(false)}
+            disabled={disabled}
+          >
+            Не помню
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return <p role="status">Этот формат задания пока недоступен.</p>;
 }

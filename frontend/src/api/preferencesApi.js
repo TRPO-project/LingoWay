@@ -1,5 +1,4 @@
-// Запросы целей и недельной нагрузки.
-// GET/PATCH /api/me/preferences пока есть только в моках.
+// Запросы целей и недельной нагрузки. GET/PATCH /api/me/preferences - реальные маршруты.
 
 export class PreferencesApiError extends Error {
   constructor(message, { status = 0, code = null } = {}) {

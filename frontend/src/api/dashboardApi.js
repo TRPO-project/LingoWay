@@ -1,5 +1,4 @@
-// Дашборд пользователя. Маршрут добавлен только в моки; он вынесен в раздел
-// "Необходимо реализовать API" в docs/CONTRACTS.md и отсутствует в OpenAPI.
+// Дашборд пользователя. GET /api/me/dashboard - реальный агрегированный маршрут.
 import { ApiError, apiFetch } from './client.js';
 
 export async function getDashboard(token, { signal } = {}) {
