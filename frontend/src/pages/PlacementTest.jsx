@@ -48,7 +48,7 @@ export default function PlacementTest() {
         const status = await getPlacementStatus(token, { signal: controller.signal });
         if (!active) return;
         if (status.completed) {
-          navigate('/dashboard', { replace: true });
+          navigate('/topics', { replace: true });
           return;
         }
         const items = await getModuleExercises(PLACEMENT_MODULE_ID, {
@@ -152,7 +152,7 @@ export default function PlacementTest() {
               <p className="placement-result-meta">
                 Правильных ответов: {result.correct} из {result.total}
               </p>
-              <Link className="ui-btn ui-btn-primary placement-result-action" to="/dashboard">
+              <Link className="ui-btn ui-btn-primary placement-result-action" to="/topics">
                 Продолжить
               </Link>
             </section>
