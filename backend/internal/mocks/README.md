@@ -40,33 +40,14 @@
 
 - `GET /api/me`: `common/me.go` — реальный API уже возвращает поля пользователя из БД и `level`;
   мок подставляет `level` из мок-результата Placement Test (или `B2`), только если `level` в БД равен `null`.
-- `GET /api/lessons`: `practice/lessons.go`.
-- `GET /api/lessons/{id}`: `lesson/lessons.id.go`.
-- `GET /api/me/dashboard`: `dashboard/me.dashboard.go` и `dashboard/fixtures/dashboard.json`.
-  Значения статичны и не связаны с реальным прогрессом.
-- `GET /api/me/program`: `program/me.program.go` и `program/fixtures/program.json`.
-  Юниты, статусы и прогресс статичны.
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
 
-Маршруты `GET /api/placement-test/status` и `POST /api/placement-test/finish` (вместе с
-адаптивными `POST /api/placement-test/start` и `POST /api/placement-test/answer`) реализованы
-в реальном API (`backend/internal/httpapi/placement_handlers.go`), поэтому их моки
-автоматически пропускаются при регистрации.
-
-Маршруты `GET /api/me/profile`, `GET`/`PATCH /api/me/settings` и `GET`/`PATCH /api/me/preferences`
-реализованы в реальном API (`backend/internal/httpapi/profile_handlers.go`), поэтому их моки
-автоматически пропускаются при регистрации.
-
-## Мок-маршруты без контракта
-
-Эти маршруты есть только в моках. Они вынесены в раздел «Необходимо реализовать API»
-в начале [docs/CONTRACTS.md](../../../docs/CONTRACTS.md) и отсутствуют в OpenAPI:
-
-- `GET /api/me/dashboard`.
-- `GET /api/me/program`.
-- `GET /api/lessons` и `GET /api/lessons/{id}`.
+Маршруты `GET /api/me/dashboard`, `GET /api/me/program`, `GET /api/lessons`, `GET /api/lessons/{id}`,
+`GET /api/me/profile`, `GET`/`PATCH /api/me/settings`, `GET`/`PATCH /api/me/preferences`,
+`GET /api/placement-test/status` и `POST /api/placement-test/finish` реализованы в реальном API,
+поэтому их моки автоматически пропускаются при регистрации.
 
 ## Уроки и тесты
 

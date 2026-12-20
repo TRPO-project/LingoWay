@@ -2,18 +2,10 @@
 
 ## Необходимо реализовать API
 
-Ниже собраны вызовы, которые уже использует фронтенд, но которых нет в OpenAPI и в
-реальном API. Сейчас они отвечают из моков. Эти маршруты нужно описать в контракте и
-реализовать на бэкенде. Все перечисленные маршруты требуют `Authorization: Bearer <токен>`.
-
-| Страница | Метод и путь | Что нужно фронтенду | Где мок |
-|---|---|---|---|
-| Dashboard (`/`, `/dashboard`) | `GET /api/me/dashboard` | Статистика, текущий урок и следующие действия | `backend/internal/mocks/dashboard/` |
-
-Остальные страницы используют только реализованные маршруты или маршруты, которые уже
-описаны в OpenAPI, включая `/api/placement-test/status` и `/api/placement-test/finish`.
-Маршруты профиля (`GET /api/me`, `GET /api/me/profile`, `GET`/`PATCH /api/me/settings`,
-`GET`/`PATCH /api/me/preferences`) реализованы на бэкенде и описаны ниже.
+Все маршруты из таблицы, ранее требовавшиеся фронтенду (`GET /api/me`, `GET /api/me/dashboard`,
+`GET /api/me/program`, `GET /api/lessons`, `GET /api/lessons/{lesson_id}`, `GET /api/me/profile`,
+`GET`/`PATCH /api/me/settings`, `GET`/`PATCH /api/me/preferences`, а также `GET /api/placement-test/status`
+и `POST /api/placement-test/finish`), реализованы на бэкенде и описаны в разделах ниже.
 
 ## Общая проектируемая модель v0.2: пользователи, модули и задания
 
@@ -305,6 +297,77 @@
 | 413 `REQUEST_TOO_LARGE` | тело больше 16 КиБ |
 | 422 `INVALID_INPUT` | неверные данные запроса |
 | 422 `TOPIC_NOT_FOUND` | указанной темы не существует |
+
+## Дашборд пользователя
+
+Требует `Authorization: Bearer <токен>`, в ответ добавляется `Cache-Control: private, no-store`. Агрегирует реальные данные пользователя из профиля (`user_profiles`), программы обучения (`user_program_modules`, `course_modules`, `course_exercise_attempts`), личного словаря (`user_dictionary_words`) и истории активности (`answers`, `placement_session_answers`). Работает также для нового пользователя до прохождения Placement Test или генерации программы (`continue_learning: null`).
+
+### GET /api/me/dashboard
+
+```json
+{
+  "streak": {
+    "days": 4,
+    "today": 1
+  },
+  "weekly_progress": {
+    "percent": 67,
+    "status": "on_track"
+  },
+  "words_learned": {
+    "total": 25,
+    "this_week": 6
+  },
+  "minutes": {
+    "total": 90,
+    "this_week": 20
+  },
+  "continue_learning": {
+    "lesson_id": 14,
+    "unit": "Юнит 2",
+    "unit_title": "IT",
+    "lesson_number": 2,
+    "lesson_count": 5,
+    "title": "Algorithms",
+    "skills": ["Лексика", "Грамматика"]
+  },
+  "today_actions": [
+    {
+      "id": "lesson-14",
+      "kind": "lesson",
+      "title": "Продолжить: Algorithms",
+      "href": "/lessons/14"
+    },
+    {
+      "id": "review-3",
+      "kind": "review",
+      "title": "Повторить 3 слова",
+      "href": "/progress"
+    },
+    {
+      "id": "daily-goal-10",
+      "kind": "practice",
+      "title": "Ещё 10 мин до дневной цели",
+      "href": "/practice"
+    }
+  ]
+}
+```
+
+Правила расчёта:
+- `streak.days` — число последовательных UTC-дней с учебной активностью (если сегодня активности ещё не было, но была вчера — серия сохраняется, а `streak.today` равен `0`; иначе `1`).
+- `minutes` — оценка времени занятий по учебным сессиям (события с паузой до 10 минут объединяются в одну сессию; `this_week` считается с понедельника 00:00 UTC).
+- `weekly_progress` — процент `minutes.this_week` от `user_profiles.weekly_goal_minutes` (по умолчанию 30 мин, не выше 100%) и темп (`ahead`, `on_track`, `behind`) относительно дня недели.
+- `words_learned` — число слов в личном словаре с `correct_count > 0` (`total` и добавленных с начала недели `this_week`).
+- `continue_learning` — первый незавершённый модуль из программы пользователя (`null`, если программа не сгенерирована или все модули пройдены).
+- `today_actions` — до 3 актуальных шагов (текущий урок или генерация программы, повторение забытых слов из словаря, остаток до дневной цели, выбор тем).
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 401 `UNAUTHORIZED` | нет токена или пользователь удалён |
+| 403 `ACCOUNT_BLOCKED` | аккаунт заблокирован |
+| 500 `INTERNAL_ERROR` | внутренняя ошибка |
 
 ## Профиль, настройки и предпочтения пользователя
 

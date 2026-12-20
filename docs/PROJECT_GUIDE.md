@@ -18,6 +18,7 @@ LingoWay предоставляет HTTP API для изучения англи�
 | Что нужно сделать | Метод и путь после `/api` | Как работает |
 |---|---|---|
 | Зарегистрироваться или войти | `POST /auth/register`, `POST /auth/login` | Регистрация принимает имя, email и пароль, вход — email и пароль. Успешный ответ содержит `token` и `user`. |
+| Открыть дашборд | `GET /me/dashboard` | Агрегирует серию занятий, недельный прогресс, выученные слова, минуты, текущий урок программы и действия на сегодня. |
 | Проверить учётную запись и профиль | `GET /me`, `GET /me/profile` | Возвращают публичные поля пользователя (включая `level`), цели обучения и сводку предпочтений. |
 | Изменить настройки и цели обучения | `GET/PATCH /me/settings`, `GET/PATCH /me/preferences` | Сохраняют дневную и недельную цели, уведомления, сложность, вариант английского и выбранные цели в `user_profiles`. |
 | Пройти адаптивный Placement Test | `GET /placement-test/status`, `POST /placement-test/start`, `POST /placement-test/answer`, `POST /placement-test/finish` | Однократный адаптивный тест A1–C2 на основе стартового банка и закрытых заданий курса; сохраняет итоговый уровень CEFR в БД. |
@@ -76,6 +77,7 @@ LingoWay предоставляет HTTP API для изучения англи�
 | Запуске и настройках | [main.go](../backend/cmd/main.go) открывает БД, вызывает миграцию, запускает HTTP и фоновые обработчики. [config](../backend/internal/config) читает настройки окружения. [database](../backend/internal/database) подключает PostgreSQL, обновляет схему и добавляет стартовые темы. |
 | Конкретном запросе | Найдите путь в [router.go](../backend/internal/httpapi/router.go) или в функциях регистрации, которые он вызывает. Обработчики в [httpapi](../backend/internal/httpapi) читают входные данные, вызывают сервис и формируют публичный ответ. |
 | Регистрации и правах | [Обработчики входа](../backend/internal/httpapi/auth.go) работают с паролем и учётной записью. [auth](../backend/internal/auth) подписывает и читает JWT. [middleware](../backend/internal/middleware) проверяет токен, блокировку и роль. |
+| Дашборде пользователя | [dashboard](../backend/internal/dashboard) агрегирует серию, минуты, слова, текущий урок и шаги на сегодня; [dashboard_handlers.go](../backend/internal/httpapi/dashboard_handlers.go) обслуживает `GET /api/me/dashboard`. |
 | Профиле и настройках пользователя | [profile](../backend/internal/profile) валидирует и сохраняет настройки и цели в `user_profiles`, [profile_handlers.go](../backend/internal/httpapi/profile_handlers.go) обслуживает `/api/me*`. |
 | Прогрессе и личном словаре | [progress](../backend/internal/progress) извлекает слова из заданий, считает кривую забывания и прогресс по уровням CEFR, [progress_handlers.go](../backend/internal/httpapi/progress_handlers.go) обслуживает `/api/me/progress` и `/api/me/dictionary/*`. |
 | Адаптивном Placement Test | [placement](../backend/internal/placement) реализует Rasch/IRT-подбор сложности, проверку ответов и финализацию; [placement_handlers.go](../backend/internal/httpapi/placement_handlers.go) обслуживает `/api/placement-test/*`. |
