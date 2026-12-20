@@ -21,12 +21,16 @@ const adminCourseMaxBodyBytes = 1 << 18
 
 type adminCourseHTTPHandler struct {
 	exercises *course.ExerciseService
+	modules   *course.ModuleService
 }
 
 // registerAdminCourseRoutes подключает управление курсом к группе администратора
 // (Auth, ActiveUser и RequireRole уже применены в router.go).
 func registerAdminCourseRoutes(adminGroup *gin.RouterGroup, database *gorm.DB) {
-	handler := adminCourseHTTPHandler{exercises: course.NewExerciseService(database)}
+	handler := adminCourseHTTPHandler{
+		exercises: course.NewExerciseService(database),
+		modules:   course.NewModuleService(database),
+	}
 
 	group := adminGroup.Group("/course", privateNoStore())
 	{
@@ -35,6 +39,12 @@ func registerAdminCourseRoutes(adminGroup *gin.RouterGroup, database *gorm.DB) {
 		group.GET("/exercises/:id", handler.getExercise)
 		group.PUT("/exercises/:id", handler.replaceExercise)
 		group.DELETE("/exercises/:id", handler.removeExercise)
+
+		group.GET("/modules", handler.listModules)
+		group.POST("/modules", handler.createModule)
+		group.GET("/modules/:id", handler.getModule)
+		group.PUT("/modules/:id", handler.replaceModule)
+		group.DELETE("/modules/:id", handler.removeModule)
 	}
 }
 
@@ -265,6 +275,8 @@ func writeAdminCourseError(c *gin.Context, err error) {
 	var validation *course.ValidationError
 	var inUse *course.ExerciseInUseError
 	var conflict *course.ExerciseConflictError
+	var missing *course.ExercisesNotFoundError
+	var incompatible *course.IncompatibleExercisesError
 	switch {
 	case errors.As(err, &validation):
 		writeAPIError(c, http.StatusUnprocessableEntity, "INVALID_INPUT", validation.Message)
@@ -278,6 +290,23 @@ func writeAdminCourseError(c *gin.Context, err error) {
 	case errors.As(err, &conflict):
 		writeCourseConflict(c, "EXERCISE_MODULE_CONFLICT",
 			"Новые тема или уровень не подходят модулям, в которые входит задание.", conflict.Modules)
+	case errors.Is(err, course.ErrModuleNotFound):
+		writeAPIError(c, http.StatusNotFound, "NOT_FOUND", "Модуль не найден.")
+	case errors.As(err, &missing):
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": gin.H{
+			"code": "EXERCISE_NOT_FOUND", "message": "Некоторых заданий не существует.",
+			"exercise_ids": missing.IDs,
+		}})
+	case errors.As(err, &incompatible):
+		items := make([]gin.H, 0, len(incompatible.Items))
+		for _, item := range incompatible.Items {
+			items = append(items, gin.H{"id": item.ID, "reason": item.Reason})
+		}
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": gin.H{
+			"code":      "EXERCISE_INCOMPATIBLE",
+			"message":   "Тема или уровень некоторых заданий не подходят модулю.",
+			"exercises": items,
+		}})
 	default:
 		log.Printf("admin course: %v", err)
 		writeAPIError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Не удалось выполнить запрос.")
