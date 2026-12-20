@@ -1,11 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import App from './App.jsx';
+import LlmTesting from './pages/LlmTesting.jsx';
 import Auth from './pages/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import StubPage from './pages/StubPage.jsx';
+import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
+import RequireAuth from './auth/RequireAuth.jsx';
 import './styles.css';
 import './ui.css';
 
@@ -14,9 +16,13 @@ createRoot(document.getElementById('root')).render(
     <AuthProvider>
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/llm-testing" element={<App />} />
+        <Route path="/llm-testing" element={<LlmTesting />} />
         {/* TODO: заменить заглушки настоящими экранами по мере готовности. */}
         <Route path="/auth" element={<Auth />} />
+        <Route
+          path="/topics"
+          element={<RequireAuth><TopicsGoals /></RequireAuth>}
+        />
         <Route
           path="/program"
           element={<StubPage title="Программа обучения" description="Экран программы обучения появится позже." />}
