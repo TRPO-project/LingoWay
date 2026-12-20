@@ -677,3 +677,71 @@ CREATE INDEX IF NOT EXISTS user_dictionary_words_user_reviewed_idx ON public.use
 
 -- Standalone index: user_dictionary_words_user_topic_idx
 CREATE INDEX IF NOT EXISTS user_dictionary_words_user_topic_idx ON public.user_dictionary_words USING btree (user_id, topic_id) WHERE (topic_id IS NOT NULL);
+
+-- migrate:statement
+
+-- Задание дня (daily_tasks, daily_task_items). Один набор на пользователя в день.
+-- Ссылки на словарь, задания курса и банк вопросов обнуляются при удалении источника.
+DO $$
+DECLARE
+    constraint_record record;
+BEGIN
+    FOR constraint_record IN
+        SELECT * FROM (VALUES
+        (1, 'daily_tasks', 'daily_tasks_user_id_task_date_key',
+            $ddl$UNIQUE (user_id, task_date)$ddl$),
+        (2, 'daily_task_items', 'daily_task_items_daily_task_id_position_key',
+            $ddl$UNIQUE (daily_task_id, "position")$ddl$),
+        (3, 'daily_tasks', 'daily_tasks_status_check',
+            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'completed'::text]))$ddl$),
+        (4, 'daily_tasks', 'daily_tasks_counters_check',
+            $ddl$CHECK (total_items > 0 AND completed_items >= 0 AND completed_items <= total_items AND correct_items >= 0 AND correct_items <= completed_items)$ddl$),
+        (5, 'daily_tasks', 'daily_tasks_completion_check',
+            $ddl$CHECK ((status = 'completed'::text) = (completed_at IS NOT NULL AND completed_items = total_items))$ddl$),
+        (6, 'daily_task_items', 'daily_task_items_position_check',
+            $ddl$CHECK ("position" > 0)$ddl$),
+        (7, 'daily_task_items', 'daily_task_items_source_check',
+            $ddl$CHECK (source = ANY (ARRAY['dictionary_review'::text, 'course_exercise'::text, 'placement_bank'::text]))$ddl$),
+        (8, 'daily_task_items', 'daily_task_items_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (9, 'daily_task_items', 'daily_task_items_text_check',
+            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0)$ddl$),
+        (10, 'daily_task_items', 'daily_task_items_json_check',
+            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text AND (response IS NULL OR jsonb_typeof(response) = 'object'::text))$ddl$),
+        (11, 'daily_task_items', 'daily_task_items_answered_check',
+            $ddl$CHECK ((answered_at IS NULL) = (is_correct IS NULL) AND (answered_at IS NULL) = (response IS NULL))$ddl$),
+        (12, 'daily_tasks', 'daily_tasks_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (13, 'daily_task_items', 'daily_task_items_daily_task_id_fkey',
+            $ddl$FOREIGN KEY (daily_task_id) REFERENCES public.daily_tasks(id) ON DELETE CASCADE$ddl$),
+        (14, 'daily_task_items', 'daily_task_items_dictionary_word_id_fkey',
+            $ddl$FOREIGN KEY (dictionary_word_id) REFERENCES public.user_dictionary_words(id) ON DELETE SET NULL$ddl$),
+        (15, 'daily_task_items', 'daily_task_items_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
+        (16, 'daily_task_items', 'daily_task_items_placement_question_id_fkey',
+            $ddl$FOREIGN KEY (placement_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$)
+        ) AS definitions(ordinal, table_name, constraint_name, definition)
+        ORDER BY ordinal
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format('public.%I', constraint_record.table_name)::regclass
+              AND conname = constraint_record.constraint_name
+        ) THEN
+            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I %s',
+                constraint_record.table_name, constraint_record.constraint_name,
+                constraint_record.definition);
+        END IF;
+    END LOOP;
+END
+$$;
+
+-- migrate:statement
+
+-- Standalone index: daily_tasks_user_date_idx
+CREATE INDEX IF NOT EXISTS daily_tasks_user_date_idx ON public.daily_tasks USING btree (user_id, task_date DESC);
+
+-- migrate:statement
+
+-- Standalone index: daily_task_items_task_pos_idx
+CREATE INDEX IF NOT EXISTS daily_task_items_task_pos_idx ON public.daily_task_items USING btree (daily_task_id, "position" ASC);
