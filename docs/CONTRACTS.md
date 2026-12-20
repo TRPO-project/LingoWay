@@ -298,6 +298,98 @@
 | 422 `INVALID_INPUT` | неверные данные запроса |
 | 422 `TOPIC_NOT_FOUND` | указанной темы не существует |
 
+## Задание дня
+
+Все запросы требуют `Authorization: Bearer <токен>`, в ответ добавляется `Cache-Control: private, no-store`. На каждый календарный день (UTC) у пользователя формируется одно «Задание дня» из 5 пунктов:
+1. В первую очередь включаются слова из личного словаря (`user_dictionary_words`), которые начали забываться (`forgetting_coefficient >= 0.25` или `repetitions = 0`), отсортированные по убыванию забывчивости. Если у слова есть перевод или определение — строится вопрос `single_choice` из 4 вариантов; иначе — карточка самопроверки `word_recall`.
+2. Оставшиеся слоты до 5 добираются из заданий курса (`course_exercises`) по уровню и выбранным темам пользователя, а при нехватке — из стартового банка `placement_questions`.
+
+Ответ на пункт задания дня засчитывается в активность дашборда (`streak` и `minutes`), автоматически обновляет кривую забывания слова в личном словаре (для `dictionary_review`) и сохраняет целевые слова из `course_exercise` в словарь.
+
+### GET /api/me/daily-task
+Возвращает задание дня на сегодня (при первом обращении за день создаёт его автоматически). `answer_key` не выдаётся, а `explanation` возвращается только для уже отвеченных пунктов (`answered: true`).
+
+```json
+{
+  "id": 1,
+  "date": "2026-12-20",
+  "status": "pending",
+  "total_items": 5,
+  "completed_items": 0,
+  "correct_items": 0,
+  "dictionary_words_count": 2,
+  "created_at": "2026-12-20T10:00:00Z",
+  "completed_at": null,
+  "items": [
+    {
+      "id": 10,
+      "position": 1,
+      "source": "dictionary_review",
+      "dictionary_word_id": 33,
+      "course_exercise_id": null,
+      "placement_question_id": null,
+      "level": "B1",
+      "type": "vocabulary_gap",
+      "instruction": "Выберите правильный перевод слова из вашего словаря.",
+      "question_text": "algorithm",
+      "content": {
+        "format": "single_choice",
+        "options": [
+          {"id": "c1", "text": "алгоритм"},
+          {"id": "c2", "text": "база данных"},
+          {"id": "c3", "text": "переменная"},
+          {"id": "c4", "text": "обстоятельство"}
+        ]
+      },
+      "answered": false,
+      "is_correct": null,
+      "explanation": null,
+      "answered_at": null
+    }
+  ]
+}
+```
+
+### POST /api/me/daily-task/items/{id}/answer
+Отправить ответ на пункт задания дня. Для `single_choice` / `matching` / `word_order` формат `response` совпадает с форматом упражнений курса; для `word_recall` — `{"format": "word_recall", "remembered": true}`.
+
+```json
+{
+  "response": {
+    "format": "single_choice",
+    "choice_id": "c1"
+  }
+}
+```
+
+Ответ `200`:
+```json
+{
+  "item": { "id": 10, "answered": true, "is_correct": true, "explanation": "algorithm — алгоритм." },
+  "daily_task": {
+    "id": 1, "date": "2026-12-20", "status": "in_progress",
+    "total_items": 5, "completed_items": 1, "correct_items": 1,
+    "dictionary_words_count": 2, "created_at": "2026-12-20T10:00:00Z", "completed_at": null
+  },
+  "dictionary_review_synced": true
+}
+```
+
+### GET /api/me/daily-task/history
+Постраничная история заданий дня пользователя (сначала свежие). Параметры: `limit` (1–100, по умолчанию 20), `offset`. Ответ: `{"items": [...], "limit": 20, "offset": 0, "has_more": false}`.
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 400 `INVALID_JSON`, `INVALID_ID`, `INVALID_QUERY` | неверный JSON, неизвестное поле, идентификатор или параметр пагинации |
+| 401 `UNAUTHORIZED` | нет токена или пользователь удалён |
+| 403 `ACCOUNT_BLOCKED` | аккаунт заблокирован |
+| 404 `NOT_FOUND` | пункт задания дня не найден или принадлежит другому пользователю |
+| 409 `ITEM_ALREADY_ANSWERED` | ответ на этот пункт уже был отправлен |
+| 413 `REQUEST_TOO_LARGE` | тело больше 16 КиБ |
+| 422 `INVALID_INPUT` | отсутствует `response` или неверный формат ответа |
+| 503 `DAILY_TASK_UNAVAILABLE` | нет доступных заданий для генерации |
+
 ## Дашборд пользователя
 
 Требует `Authorization: Bearer <токен>`, в ответ добавляется `Cache-Control: private, no-store`. Агрегирует реальные данные пользователя из профиля (`user_profiles`), программы обучения (`user_program_modules`, `course_modules`, `course_exercise_attempts`), личного словаря (`user_dictionary_words`) и истории активности (`answers`, `placement_session_answers`). Работает также для нового пользователя до прохождения Placement Test или генерации программы (`continue_learning: null`).
