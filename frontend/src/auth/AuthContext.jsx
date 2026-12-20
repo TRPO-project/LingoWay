@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getMe } from './authApi.js';
 
 const STORAGE_KEY = 'lingoway.auth';
 
@@ -24,11 +25,21 @@ function persist(auth) {
   }
 }
 
+function mergeProfile(user, profile) {
+  if (!profile || typeof profile !== 'object') return user;
+  const next = { ...user };
+  for (const [key, value] of Object.entries(profile)) {
+    if (key === 'user_id') continue;
+    next[key] = value;
+  }
+  if (next.id === undefined && profile.user_id !== undefined) next.id = profile.user_id;
+  return next;
+}
+
 const AuthContext = createContext(null);
 
 // Хранит токен и пользователя между перезагрузками страницы.
-// TODO: при старте с сохранённым токеном проверять его через GET /api/me,
-// обновлять данные пользователя и выходить из аккаунта при 401.
+// При запуске с сохранённым токеном проверяет его через GET /api/me.
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(readStoredAuth);
 
@@ -51,6 +62,37 @@ export function AuthProvider({ children }) {
     setAuth(null);
     persist(null);
   }, []);
+
+  const token = auth?.token ?? null;
+  useEffect(() => {
+    if (!token) return undefined;
+    const controller = new AbortController();
+    let active = true;
+
+    async function refreshUser() {
+      try {
+        const profile = await getMe(token, { signal: controller.signal });
+        if (!active) return;
+        setAuth((previous) => {
+          if (!previous || previous.token !== token) return previous;
+          const next = { ...previous, user: mergeProfile(previous.user, profile) };
+          persist(next);
+          return next;
+        });
+      } catch (error) {
+        if (!active) return;
+        if (error?.status === 401 || (error?.status === 403 && error?.code === 'ACCOUNT_BLOCKED')) {
+          signOut();
+        }
+      }
+    }
+
+    refreshUser();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [token, signOut]);
 
   const value = useMemo(() => ({
     token: auth?.token ?? null,
