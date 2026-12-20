@@ -9,6 +9,7 @@
 | Страница | Метод и путь | Что нужно фронтенду | Где мок |
 |---|---|---|---|
 | Dashboard (`/`, `/dashboard`) | `GET /api/me/dashboard` | Статистика, текущий урок и следующие действия | `backend/internal/mocks/dashboard/` |
+| Learning Program (`/program`) | `GET /api/me/program` | Юниты программы, статусы и прогресс | `backend/internal/mocks/program/` |
 | Practice (`/practice`) | `GET /api/lessons` | Список уроков программы | `backend/internal/mocks/practice/` |
 | Lesson (`/lessons/{lesson_id}`) | `GET /api/lessons/{lesson_id}` | Теория, словарь и ссылка на модуль урока | `backend/internal/mocks/lesson/` |
 | Topics & Goals (`/topics`) | `GET /api/me/preferences`, `PATCH /api/me/preferences` | Цели и недельная нагрузка пользователя | `backend/internal/mocks/topicsgoals/` |

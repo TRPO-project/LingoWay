@@ -8,6 +8,7 @@ import Home from './pages/Home.jsx';
 import LessonPage from './pages/Lesson.jsx';
 import PlacementTest from './pages/PlacementTest.jsx';
 import Practice from './pages/Practice.jsx';
+import Program from './pages/Program.jsx';
 import StubPage from './pages/StubPage.jsx';
 import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
@@ -44,7 +45,7 @@ createRoot(document.getElementById('root')).render(
         />
         <Route
           path="/program"
-          element={<StubPage title="Программа обучения" description="Экран программы обучения появится позже." />}
+          element={<RequireAuth><Program /></RequireAuth>}
         />
         <Route
           path="/practice"

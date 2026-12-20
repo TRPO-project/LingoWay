@@ -17,6 +17,7 @@
 - `placement/` - `GET /api/placement-test/status`, `POST /api/placement-test/finish`
   и фикстуры Placement Test.
 - `practice/` - `GET /api/lessons` и `fixtures/lessons.json`.
+- `program/` - `GET /api/me/program` и `fixtures/program.json`.
 - `topicsgoals/` - `GET` и `PATCH /api/me/preferences`.
 
 В корне пакета остаются общий `Wrap`, реестры маршрутов и patch-правил, ошибки,
@@ -43,6 +44,8 @@
 - `GET /api/lessons/{id}`: `lesson/lessons.id.go`.
 - `GET /api/me/dashboard`: `dashboard/me.dashboard.go` и `dashboard/fixtures/dashboard.json`.
   Значения статичны и не связаны с реальным прогрессом.
+- `GET /api/me/program`: `program/me.program.go` и `program/fixtures/program.json`.
+  Юниты, статусы и прогресс статичны.
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
@@ -55,6 +58,7 @@
 в начале [docs/CONTRACTS.md](../../../docs/CONTRACTS.md) и отсутствуют в OpenAPI:
 
 - `GET /api/me/dashboard`.
+- `GET /api/me/program`.
 - `GET` и `PATCH /api/me/preferences`.
 - `GET /api/lessons` и `GET /api/lessons/{id}`.
 
