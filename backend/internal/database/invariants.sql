@@ -470,6 +470,8 @@ CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_modul
 -- и кривой забывания. При удалении темы или задания ссылка обнуляется, чтобы не терять выученные слова.
 -- Профиль и уровень пользователя (users.level, user_profiles).
 -- Строка профиля удаляется каскадом вместе с пользователем.
+-- Таблицы адаптивного Placement Test (placement_questions, placement_sessions, placement_session_answers).
+-- Уникальность placement_sessions.user_id обеспечивает однократное прохождение теста.
 DO $$
 DECLARE
     constraint_record record;
@@ -517,7 +519,49 @@ BEGIN
         (20, 'user_profiles', 'user_profiles_goals_check',
             $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
         (21, 'user_profiles', 'user_profiles_user_id_fkey',
-            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$)
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (22, 'placement_sessions', 'placement_sessions_user_id_key',
+            $ddl$UNIQUE (user_id)$ddl$),
+        (23, 'placement_session_answers', 'placement_session_answers_session_id_step_key',
+            $ddl$UNIQUE (session_id, step)$ddl$),
+        (24, 'placement_questions', 'placement_questions_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (25, 'placement_questions', 'placement_questions_type_check',
+            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text]))$ddl$),
+        (26, 'placement_questions', 'placement_questions_text_check',
+            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0)$ddl$),
+        (27, 'placement_questions', 'placement_questions_json_check',
+            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text)$ddl$),
+        (28, 'placement_sessions', 'placement_sessions_status_check',
+            $ddl$CHECK (status = ANY (ARRAY['in_progress'::text, 'completed'::text]))$ddl$),
+        (29, 'placement_sessions', 'placement_sessions_current_level_check',
+            $ddl$CHECK (current_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (30, 'placement_sessions', 'placement_sessions_final_level_check',
+            $ddl$CHECK (final_level IS NULL OR final_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (31, 'placement_sessions', 'placement_sessions_completion_check',
+            $ddl$CHECK ((status = 'completed'::text) = (final_level IS NOT NULL AND completed_at IS NOT NULL))$ddl$),
+        (32, 'placement_sessions', 'placement_sessions_counters_check',
+            $ddl$CHECK (total_questions BETWEEN 1 AND 30 AND answered_count >= 0 AND correct_count >= 0 AND correct_count <= answered_count)$ddl$),
+        (33, 'placement_sessions', 'placement_sessions_current_question_exclusive_check',
+            $ddl$CHECK (NOT (current_question_id IS NOT NULL AND current_course_exercise_id IS NOT NULL))$ddl$),
+        (34, 'placement_session_answers', 'placement_session_answers_step_check',
+            $ddl$CHECK (step > 0)$ddl$),
+        (35, 'placement_session_answers', 'placement_session_answers_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (36, 'placement_session_answers', 'placement_session_answers_response_check',
+            $ddl$CHECK (jsonb_typeof(response) = 'object'::text)$ddl$),
+        (37, 'placement_sessions', 'placement_sessions_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (38, 'placement_sessions', 'placement_sessions_current_question_id_fkey',
+            $ddl$FOREIGN KEY (current_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$),
+        (39, 'placement_sessions', 'placement_sessions_current_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (current_course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
+        (40, 'placement_session_answers', 'placement_session_answers_session_id_fkey',
+            $ddl$FOREIGN KEY (session_id) REFERENCES public.placement_sessions(id) ON DELETE CASCADE$ddl$),
+        (41, 'placement_session_answers', 'placement_session_answers_question_id_fkey',
+            $ddl$FOREIGN KEY (placement_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$),
+        (42, 'placement_session_answers', 'placement_session_answers_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$)
         ) AS definitions(ordinal, table_name, constraint_name, definition)
         ORDER BY ordinal
     LOOP
@@ -533,6 +577,16 @@ BEGIN
     END LOOP;
 END
 $$;
+
+-- migrate:statement
+
+-- Standalone index: placement_questions_level_active_idx
+CREATE INDEX IF NOT EXISTS placement_questions_level_active_idx ON public.placement_questions USING btree (level, id) WHERE (is_active = true);
+
+-- migrate:statement
+
+-- Standalone index: placement_session_answers_session_idx
+CREATE INDEX IF NOT EXISTS placement_session_answers_session_idx ON public.placement_session_answers USING btree (session_id, step ASC);
 
 -- migrate:statement
 
