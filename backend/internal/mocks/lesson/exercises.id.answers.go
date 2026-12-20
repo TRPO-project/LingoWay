@@ -1,4 +1,4 @@
-package mocks
+package lesson
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"lingoway/internal/middleware"
-	"lingoway/internal/mocks/fixtures"
+	"lingoway/internal/mocks"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -18,11 +18,11 @@ type mockAnswerInput struct {
 }
 
 func init() {
-	registerRoute(routeMock{
-		method:       http.MethodPost,
-		path:         "/api/exercises/:exercise_id/answers",
-		requiresAuth: true,
-		handler:      postExerciseAnswer,
+	mocks.RegisterRoute(mocks.RouteMock{
+		Method:       http.MethodPost,
+		Path:         "/api/exercises/:exercise_id/answers",
+		RequiresAuth: true,
+		Handler:      postExerciseAnswer,
 	})
 }
 
@@ -32,34 +32,34 @@ func init() {
 func postExerciseAnswer(c *gin.Context, _ *gorm.DB) {
 	claims, ok := middleware.GetClaims(c)
 	if !ok {
-		writeMockError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Требуется вход в систему.")
+		mocks.WriteError(c, http.StatusUnauthorized, "UNAUTHORIZED", "Требуется вход в систему.")
 		return
 	}
 	exerciseID, err := strconv.ParseInt(c.Param("exercise_id"), 10, 64)
 	if err != nil || exerciseID < 1 {
-		writeMockError(c, http.StatusNotFound, "NOT_FOUND", "Задание не найдено.")
+		mocks.WriteError(c, http.StatusNotFound, "NOT_FOUND", "Задание не найдено.")
 		return
 	}
-	exercise, found := fixtures.ExerciseByID(exerciseID)
+	exercise, found := mocks.FixtureExerciseByID(exerciseID)
 	if !found {
-		writeMockError(c, http.StatusNotFound, "NOT_FOUND", "Задание не найдено.")
+		mocks.WriteError(c, http.StatusNotFound, "NOT_FOUND", "Задание не найдено.")
 		return
 	}
 
 	var input mockAnswerInput
 	if err := c.ShouldBindJSON(&input); err != nil || len(input.Response) == 0 {
-		writeMockError(c, http.StatusBadRequest, "INVALID_INPUT", "Нужно поле response.")
+		mocks.WriteError(c, http.StatusBadRequest, "INVALID_INPUT", "Нужно поле response.")
 		return
 	}
 	var payload answerPayload
 	if err := json.Unmarshal(input.Response, &payload); err != nil {
-		writeMockError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "Некорректный формат ответа.")
+		mocks.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", "Некорректный формат ответа.")
 		return
 	}
 
 	pending, score, validation := checkMockAnswer(exercise, payload)
 	if validation != "" {
-		writeMockError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", validation)
+		mocks.WriteError(c, http.StatusUnprocessableEntity, "VALIDATION_ERROR", validation)
 		return
 	}
 	if pending {

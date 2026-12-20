@@ -1,11 +1,12 @@
 // Пользовательский дашборд.
 // API страницы:
-//   GET /api/me/dashboard - только мок, в реальном API и контракте маршрута нет.
+//   GET /api/me/dashboard - только мок; нет в OpenAPI и реальном API, вынесен в раздел
+//                           "Необходимо реализовать API" в docs/CONTRACTS.md.
 //   GET /api/me - реальный ответ содержит только user_id и role; имя и уровень добавляет мок.
-// Нет в реальном API и контракте:
+// Нет в OpenAPI и реальном API:
 //   GET /api/me/dashboard
-//   GET/PATCH /api/me/preferences - мок, не описан в OpenAPI.
-//   GET /api/lessons, GET /api/lessons/{id} - моки, не описаны в OpenAPI.
+//   GET/PATCH /api/me/preferences - мок, вынесен в раздел "Необходимо реализовать API".
+//   GET /api/lessons, GET /api/lessons/{id} - моки, вынесены в тот же раздел.
 //   прогресс, streak, минуты, слова, текущий урок программы, рекомендации, аудирование и повторение слов.
 // TODO(backend): заменить статичные значения дашборда настоящим прогрессом пользователя.
 

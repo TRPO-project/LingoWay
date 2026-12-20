@@ -4,7 +4,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func writeMockError(c *gin.Context, status int, code, message string) {
+// WriteError возвращает ошибку в формате моков.
+func WriteError(c *gin.Context, status int, code, message string) {
 	c.JSON(status, gin.H{
 		"error": gin.H{
 			"code":    code,

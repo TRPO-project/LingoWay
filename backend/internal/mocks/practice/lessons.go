@@ -1,13 +1,19 @@
-package mocks
+package practice
 
 import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
 	"net/http"
 
-	"lingoway/internal/mocks/fixtures"
+	"lingoway/internal/mocks"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
+
+//go:embed fixtures/lessons.json
+var lessonsJSON []byte
 
 type mockLessonSummary struct {
 	ID            int64  `json:"id"`
@@ -19,37 +25,25 @@ type mockLessonSummary struct {
 	QuestionCount int    `json:"question_count"`
 }
 
-func init() {
-	registerRoute(routeMock{
-		method:       http.MethodGet,
-		path:         "/api/lessons",
-		requiresAuth: true,
-		handler:      listLessons,
-	})
-}
+var lessonSummaries []mockLessonSummary
 
-func lessonSummary(lesson fixtures.Lesson) mockLessonSummary {
-	return mockLessonSummary{
-		ID:            lesson.ID,
-		Title:         lesson.Title,
-		TopicID:       lesson.TopicID,
-		TopicName:     lesson.TopicName,
-		Difficulty:    lesson.Difficulty,
-		ModuleID:      lesson.ModuleID,
-		QuestionCount: fixtures.ExerciseCount(lesson.ModuleID),
+func init() {
+	if err := json.Unmarshal(lessonsJSON, &lessonSummaries); err != nil {
+		panic(fmt.Errorf("decode practice lessons fixture: %w", err))
 	}
+	mocks.RegisterRoute(mocks.RouteMock{
+		Method:       http.MethodGet,
+		Path:         "/api/lessons",
+		RequiresAuth: true,
+		Handler:      listLessons,
+	})
 }
 
 // listLessons отдаёт список мок-уроков для временной страницы практики.
 // На реальном бэкенде список уроков должен приходить из программы обучения.
 func listLessons(c *gin.Context, _ *gorm.DB) {
-	fixtureLessons := fixtures.Lessons()
-	items := make([]mockLessonSummary, 0, len(fixtureLessons))
-	for _, lesson := range fixtureLessons {
-		items = append(items, lessonSummary(lesson))
-	}
 	c.JSON(http.StatusOK, gin.H{
-		"items":    items,
+		"items":    lessonSummaries,
 		"limit":    20,
 		"offset":   0,
 		"has_more": false,

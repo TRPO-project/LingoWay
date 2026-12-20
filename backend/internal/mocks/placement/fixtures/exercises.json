@@ -1,0 +1,101 @@
+[
+  {
+    "id": 910001,
+    "module_id": 900001,
+    "position": 1,
+    "type": "vocabulary_gap",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "I ___ a student.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        {
+          "id": "c1",
+          "text": "am"
+        },
+        {
+          "id": "c2",
+          "text": "is"
+        },
+        {
+          "id": "c3",
+          "text": "are"
+        },
+        {
+          "id": "c4",
+          "text": "be"
+        }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c1"
+    },
+    "explanation": "С местоимением I используется форма am."
+  },
+  {
+    "id": 910002,
+    "module_id": 900001,
+    "position": 2,
+    "type": "grammar_brackets",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "She ___ (like) coffee.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        {
+          "id": "c1",
+          "text": "like"
+        },
+        {
+          "id": "c2",
+          "text": "likes"
+        },
+        {
+          "id": "c3",
+          "text": "liking"
+        },
+        {
+          "id": "c4",
+          "text": "liked"
+        }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c2"
+    },
+    "explanation": "В Present Simple с she к глаголу добавляется -s."
+  },
+  {
+    "id": 910003,
+    "module_id": 900001,
+    "position": 3,
+    "type": "vocabulary_context_choice",
+    "instruction": "Выберите правильный вариант.",
+    "question_text": "They ___ to school every day.",
+    "content": {
+      "format": "single_choice",
+      "options": [
+        {
+          "id": "c1",
+          "text": "go"
+        },
+        {
+          "id": "c2",
+          "text": "goes"
+        },
+        {
+          "id": "c3",
+          "text": "going"
+        },
+        {
+          "id": "c4",
+          "text": "gone"
+        }
+      ]
+    },
+    "answer_key": {
+      "correct_choice_id": "c1"
+    },
+    "explanation": "С they используется форма go."
+  }
+]

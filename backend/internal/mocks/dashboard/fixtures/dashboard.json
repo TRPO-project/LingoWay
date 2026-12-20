@@ -1,0 +1,50 @@
+{
+  "streak": {
+    "days": 4,
+    "today": 1
+  },
+  "weekly_progress": {
+    "percent": 68,
+    "status": "on_track"
+  },
+  "words_learned": {
+    "total": 1248,
+    "this_week": 32
+  },
+  "minutes": {
+    "total": 94,
+    "this_week": 18
+  },
+  "continue_learning": {
+    "lesson_id": 920102,
+    "unit": "Unit 3",
+    "unit_title": "Workplace communication",
+    "lesson_number": 4,
+    "lesson_count": 6,
+    "title": "Work grammar",
+    "skills": [
+      "Грамматика",
+      "Лексика"
+    ]
+  },
+  "today_actions": [
+    {
+      "id": "vocabulary-10",
+      "kind": "vocabulary",
+      "title": "10 минут лексики",
+      "href": "/lessons/920101"
+    },
+    {
+      "id": "listening-1",
+      "kind": "listening",
+      "title": "1 задание на аудирование",
+      "href": "/practice"
+    },
+    {
+      "id": "review-12",
+      "kind": "review",
+      "title": "Повторить 12 слов",
+      "href": "/lessons/920101"
+    }
+  ]
+}

@@ -1,10 +1,11 @@
-package mocks
+package topicsgoals
 
 import (
 	"net/http"
 	"sync"
 
 	"lingoway/internal/middleware"
+	"lingoway/internal/mocks"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -41,17 +42,17 @@ var (
 )
 
 func init() {
-	registerRoute(routeMock{
-		method:       http.MethodGet,
-		path:         "/api/me/preferences",
-		requiresAuth: true,
-		handler:      getPreferences,
+	mocks.RegisterRoute(mocks.RouteMock{
+		Method:       http.MethodGet,
+		Path:         "/api/me/preferences",
+		RequiresAuth: true,
+		Handler:      getPreferences,
 	})
-	registerRoute(routeMock{
-		method:       http.MethodPatch,
-		path:         "/api/me/preferences",
-		requiresAuth: true,
-		handler:      patchPreferences,
+	mocks.RegisterRoute(mocks.RouteMock{
+		Method:       http.MethodPatch,
+		Path:         "/api/me/preferences",
+		RequiresAuth: true,
+		Handler:      patchPreferences,
 	})
 }
 

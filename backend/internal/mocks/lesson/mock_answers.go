@@ -1,15 +1,16 @@
-package mocks
+package lesson
 
 import (
 	"encoding/json"
 	"sync"
 	"time"
 
-	"lingoway/internal/mocks/fixtures"
+	"lingoway/internal/mocks"
 	"lingoway/internal/models"
 )
 
-type mockAnswer struct {
+// Answer хранит ответ, созданный моком. Его использует и Lesson, и Placement Test.
+type Answer struct {
 	ID         int64
 	UserID     int64
 	ExerciseID int64
@@ -25,19 +26,19 @@ type mockAnswer struct {
 var mockAnswerState = struct {
 	sync.Mutex
 	nextID int64
-	items  map[int64]mockAnswer
+	items  map[int64]Answer
 }{
 	nextID: 930001,
-	items:  map[int64]mockAnswer{},
+	items:  map[int64]Answer{},
 }
 
 func floatPointer(value float64) *float64 { return &value }
 func boolPointer(value bool) *bool        { return &value }
 func stringPointer(value string) *string  { return &value }
 
-func newMockAnswer(userID, exerciseID int64, response json.RawMessage, checked bool, score float64, feedback string) mockAnswer {
+func newMockAnswer(userID, exerciseID int64, response json.RawMessage, checked bool, score float64, feedback string) Answer {
 	now := time.Now().UTC()
-	answer := mockAnswer{
+	answer := Answer{
 		UserID:     userID,
 		ExerciseID: exerciseID,
 		Response:   response,
@@ -60,18 +61,18 @@ func newMockAnswer(userID, exerciseID int64, response json.RawMessage, checked b
 	return answer
 }
 
-func settleMockAnswer(answerID int64) (mockAnswer, bool) {
+func settleMockAnswer(answerID int64) (Answer, bool) {
 	mockAnswerState.Lock()
 	defer mockAnswerState.Unlock()
 
 	answer, ok := mockAnswerState.items[answerID]
 	if !ok {
-		return mockAnswer{}, false
+		return Answer{}, false
 	}
 	if answer.Status == models.AnswerPending {
 		now := time.Now().UTC()
 		feedback := "Ответ принят."
-		if exercise, found := fixtures.ExerciseByID(answer.ExerciseID); found && exercise.Explanation != "" {
+		if exercise, found := mocks.FixtureExerciseByID(answer.ExerciseID); found && exercise.Explanation != "" {
 			feedback = "Ответ принят. " + exercise.Explanation
 		}
 		answer.Status = models.AnswerChecked
@@ -84,7 +85,9 @@ func settleMockAnswer(answerID int64) (mockAnswer, bool) {
 	return answer, true
 }
 
-func getMockAnswer(answerID int64) (mockAnswer, bool) {
+// GetMockAnswer возвращает ответ из мок-хранилища. Его использует Placement Test
+// при завершении теста.
+func GetMockAnswer(answerID int64) (Answer, bool) {
 	mockAnswerState.Lock()
 	defer mockAnswerState.Unlock()
 	answer, ok := mockAnswerState.items[answerID]
@@ -92,7 +95,7 @@ func getMockAnswer(answerID int64) (mockAnswer, bool) {
 }
 
 // mockAnswerJSON повторяет публичные поля Answer из OpenAPI.
-func mockAnswerJSON(answer mockAnswer) map[string]any {
+func mockAnswerJSON(answer Answer) map[string]any {
 	return map[string]any{
 		"id":          answer.ID,
 		"exercise_id": answer.ExerciseID,

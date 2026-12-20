@@ -1,6 +1,7 @@
 // Экран урока: теория и лексика -> упражнения -> итог.
 // API страницы:
-//   GET  /api/lessons/{id}             - mock, в контракте урока нет
+//   GET  /api/lessons/{id}             - мок; нет в OpenAPI и реальном API, вынесен в
+//                                          раздел "Необходимо реализовать API".
 //   GET  /api/modules/{id}/exercises   - реализовано
 //   POST /api/exercises/{id}/answers   - mock, в контракте есть, в бэкенде нет
 //   GET  /api/answers/{id}             - mock, в контракте есть, в бэкенде нет

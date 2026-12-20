@@ -1,4 +1,4 @@
-package mocks
+package placement
 
 import (
 	"sync"
@@ -45,7 +45,8 @@ func placementForUser(userID int64) (placementRecord, bool) {
 	return record, ok
 }
 
-func placementLevelForUser(userID int64) string {
+// LevelForUser возвращает сохранённый мок-уровень для patch /api/me.
+func LevelForUser(userID int64) string {
 	record, ok := placementForUser(userID)
 	if !ok {
 		return ""
