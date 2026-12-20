@@ -9,9 +9,6 @@
 | Страница | Метод и путь | Что нужно фронтенду | Где мок |
 |---|---|---|---|
 | Dashboard (`/`, `/dashboard`) | `GET /api/me/dashboard` | Статистика, текущий урок и следующие действия | `backend/internal/mocks/dashboard/` |
-| Learning Program (`/program`) | `GET /api/me/program` | Юниты программы, статусы и прогресс | `backend/internal/mocks/program/` |
-| Practice (`/practice`) | `GET /api/lessons` | Список уроков программы | `backend/internal/mocks/practice/` |
-| Lesson (`/lessons/{lesson_id}`) | `GET /api/lessons/{lesson_id}` | Теория, словарь и ссылка на модуль урока | `backend/internal/mocks/lesson/` |
 
 Остальные страницы используют только реализованные маршруты или маршруты, которые уже
 описаны в OpenAPI, включая `/api/placement-test/status` и `/api/placement-test/finish`.
@@ -699,7 +696,6 @@
 | `vocabulary_gap`, `vocabulary_context_choice`, `grammar_brackets`, `grammar_tense` | `single_choice` | ровно 4 варианта с разными ID; `answer_key.correct_choice_id` один из ID |
 | `vocabulary_matching_translation`, `vocabulary_matching_definition` | `matching` | 4–6 элементов слева и столько же справа; `answer_key.pairs` по одной паре на элемент, каждый ID ровно один раз |
 | `grammar_word_order` | `word_order` | `source_text`, `target_language: "en"`, `word_bank` 2–40 слов; `answer_key.token_ids` 2–40 разных ID из банка (лишние слова допустимы), необязательный `correct_translation` |
-| `comprehension_question`, `reasoning_question` | `free_text` | `context`, необязательный `vocabulary` ровно из 5 разных слов; `answer_key.rubric.criteria` 1–10 критериев, необязательный `reference_answer` |
 
 ### Ограничения длины
 | Поле | Максимум (символов) |
@@ -815,3 +811,52 @@
 ```
 
 Тему, входящую в модуль, удалить нельзя: `DELETE /api/admin/topics/{id}` вернёт 409 `TOPIC_IN_USE`. Задание, входящее в модуль, удалить нельзя: `DELETE /api/admin/course/exercises/{id}` вернёт 409 `EXERCISE_IN_USE` со списком модулей.
+
+
+## Программа обучения и прохождение
+
+Все маршруты требуют `Authorization: Bearer <токен>`. Программа создаётся по кнопке и хранится как снимок до перегенерации: смена уровня или тем, а также новые модули админа в ней не отражаются. Содержимое модулей остаётся живым: правки заданий админом ученик видит сразу, удалённый админом модуль пропадает из программы. «Урок» равен модулю из программы: `lesson.id` совпадает с `module.id`. Открытые типы заданий в курсе не поддерживаются.
+
+### GET /api/me/program
+```json
+{
+  "from_level": "B1", "to_level": "B2", "progress_percent": 40,
+  "generated_at": "2026-12-20T10:00:00Z",
+  "units": [
+    {"id": 3, "position": 1, "title": "Past Simple A1-A2", "status": "in_progress",
+     "completed_lessons": 2, "total_lessons": 5, "lesson_id": 3}
+  ]
+}
+```
+`status`: `done`, `in_progress` (первый непройденный модуль) или `locked` (сервер не запрещает открыть и его). Несмотря на названия `completed_lessons` и `total_lessons`, в них число выполненных и всех **заданий** модуля. `progress_percent` считается по заданиям всей программы. Если программу ещё не генерировали, `generated_at: null`, `units: []`, `from_level` равен уровню пользователя. Если подходящих модулей нет, `generated_at` заполнен, а `units` пуст.
+
+### POST /api/me/program
+Без тела. Создаёт программу заново и возвращает её в том же формате (200). В программу попадает до 10 модулей, диапазон уровней которых включает уровень пользователя или следующий, и хотя бы одна тема которых выбрана пользователем (если тем нет, фильтра по темам нет). Порядок: приоритет темы, затем уровень, затем ID. Уже пройденные модули пропускаются, история попыток остаётся.
+
+### GET /api/lessons и GET /api/lessons/{lesson_id}
+Список (с `limit` и `offset`, ответ `items`, `limit`, `offset`, `has_more`) и один урок из программы пользователя:
+```json
+{"id": 3, "title": "Past Simple A1-A2", "topic_id": 1, "topic_name": "Путешествия",
+ "difficulty": "A1", "module_id": 3, "question_count": 5, "theory": [], "vocabulary": []}
+```
+`topic_id` и `topic_name`: тема модуля с наименьшим ID, `difficulty` равна `level_from`. `theory` и `vocabulary` есть только в детальном ответе и всегда пусты: у модулей курса нет теории и словаря.
+
+### GET /api/lessons/{lesson_id}/exercises
+Формат как у `GET /api/modules/{id}/exercises` (BE3): `items`, `limit`, `offset`, `has_more`, параметры `limit` (1–100, по умолчанию 20) и `offset`. Элемент: `id`, `module_id`, `position`, `type`, `instruction`, `question_text`, `content`, `level`, `topic_id`. Без `answer_key` и `explanation`; варианты, правая колонка сопоставления и банк слов перемешаны при каждом запросе.
+
+### POST /api/lessons/{lesson_id}/exercises/{exercise_id}/answers
+Тело: `{"response": {...}}`. Формат `response` зависит от `content.format`: `{"format":"single_choice","choice_id":"c1"}`, `{"format":"matching","pairs":[{"left_id":"w1","right_id":"r2"}]}`, `{"format":"word_order","token_ids":["t1","t2"]}`. Ответ проверяется сразу, каждая отправка сохраняется как попытка. Ответ 201:
+```json
+{"id": 15, "exercise_id": 7, "response": {"format": "single_choice", "choice_id": "c1"},
+ "status": "checked", "score": 1, "is_correct": true, "feedback": "Объяснение задания.",
+ "error": null, "created_at": "2026-12-20T10:05:00Z", "checked_at": "2026-12-20T10:05:00Z"}
+```
+Модуль пройден, когда на каждое его задание есть хотя бы одна попытка. Порога зачёта нет.
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 401 | нет или неверный токен |
+| 409 `PLACEMENT_REQUIRED` | у пользователя нет уровня (`GET` и `POST /api/me/program`): фронтенд ведёт на `/placement-test` |
+| 404 `NOT_FOUND` | модуля нет в программе пользователя или задания нет в модуле |
+| 422 `INVALID_INPUT` | нет `response`, формат не совпадает с заданием, неизвестные элементы, неполные пары |

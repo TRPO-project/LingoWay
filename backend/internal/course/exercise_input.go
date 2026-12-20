@@ -18,7 +18,6 @@ const (
 	maxQuestion    = 1000
 	maxExplanation = 2000
 	maxItem        = 300 // вариант, элемент пары, слово, критерий
-	maxContext     = 5000
 	maxID          = 64
 )
 
@@ -45,8 +44,6 @@ var formatByType = map[models.ExerciseType]string{
 	models.ExerciseVocabularyMatchingTranslation: "matching",
 	models.ExerciseVocabularyMatchingDefinition:  "matching",
 	models.ExerciseGrammarWordOrder:              "word_order",
-	models.ExerciseComprehensionQuestion:         "free_text",
-	models.ExerciseReasoningQuestion:             "free_text",
 }
 
 // IsExerciseType сообщает, поддерживается ли тип задания.
@@ -97,8 +94,6 @@ func (in *ExerciseInput) Normalize() error {
 		in.Content, in.AnswerKey, err = checkMatching(in.Content, in.AnswerKey)
 	case "word_order":
 		in.Content, in.AnswerKey, err = checkWordOrder(in.Content, in.AnswerKey)
-	default:
-		in.Content, in.AnswerKey, err = checkFreeText(in.Content, in.AnswerKey)
 	}
 	return err
 }
@@ -303,74 +298,6 @@ func checkWordOrder(rawContent, rawKey models.JSON) (models.JSON, models.JSON, e
 			return nil, nil, err
 		}
 		key.CorrectTranslation = &translation
-	}
-	return encode(content, key)
-}
-
-// --- открытые вопросы: comprehension_question, reasoning_question ---
-
-type freeTextContent struct {
-	Format     string   `json:"format"`
-	Context    string   `json:"context"`
-	Vocabulary []string `json:"vocabulary,omitempty"`
-}
-
-type rubric struct {
-	Criteria        []string `json:"criteria"`
-	ReferenceAnswer *string  `json:"reference_answer,omitempty"`
-}
-
-type freeTextKey struct {
-	Rubric *rubric `json:"rubric"`
-}
-
-func checkFreeText(rawContent, rawKey models.JSON) (models.JSON, models.JSON, error) {
-	var content freeTextContent
-	var key freeTextKey
-	if err := decode("content", rawContent, &content); err != nil {
-		return nil, nil, err
-	}
-	if err := decode("answer_key", rawKey, &key); err != nil {
-		return nil, nil, err
-	}
-	if content.Format != "free_text" {
-		return nil, nil, invalid("content.format: для этого типа нужно free_text.")
-	}
-	var err error
-	if content.Context, err = clean("content.context", content.Context, maxContext); err != nil {
-		return nil, nil, err
-	}
-	if content.Vocabulary != nil {
-		if len(content.Vocabulary) != 5 {
-			return nil, nil, invalid("content.vocabulary: ровно 5 слов или поле не указывается.")
-		}
-		seen := make(map[string]bool, 5)
-		for index, word := range content.Vocabulary {
-			if word, err = clean("content.vocabulary", word, maxItem); err != nil {
-				return nil, nil, err
-			}
-			if seen[strings.ToLower(word)] {
-				return nil, nil, invalid("content.vocabulary: слова не должны повторяться.")
-			}
-			seen[strings.ToLower(word)] = true
-			content.Vocabulary[index] = word
-		}
-	}
-	if key.Rubric == nil || len(key.Rubric.Criteria) < 1 || len(key.Rubric.Criteria) > 10 {
-		return nil, nil, invalid("answer_key.rubric.criteria: от 1 до 10 критериев.")
-	}
-	for index, criterion := range key.Rubric.Criteria {
-		if criterion, err = clean("answer_key.rubric.criteria", criterion, maxItem); err != nil {
-			return nil, nil, err
-		}
-		key.Rubric.Criteria[index] = criterion
-	}
-	if key.Rubric.ReferenceAnswer != nil {
-		reference, err := clean("answer_key.rubric.reference_answer", *key.Rubric.ReferenceAnswer, maxQuestion)
-		if err != nil {
-			return nil, nil, err
-		}
-		key.Rubric.ReferenceAnswer = &reference
 	}
 	return encode(content, key)
 }
