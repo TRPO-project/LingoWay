@@ -24,6 +24,7 @@ import (
 	_ "lingoway/internal/mocks/lesson"
 	_ "lingoway/internal/mocks/placement"
 	_ "lingoway/internal/mocks/practice"
+	_ "lingoway/internal/mocks/program"
 	_ "lingoway/internal/mocks/topicsgoals"
 )
 

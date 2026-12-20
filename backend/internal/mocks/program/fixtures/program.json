@@ -1,0 +1,43 @@
+{
+  "from_level": "B2",
+  "to_level": "C1",
+  "progress_percent": 68,
+  "units": [
+    {
+      "id": 1,
+      "position": 1,
+      "title": "Foundations",
+      "status": "done",
+      "completed_lessons": 6,
+      "total_lessons": 6,
+      "lesson_id": 920101
+    },
+    {
+      "id": 2,
+      "position": 2,
+      "title": "Workplace",
+      "status": "done",
+      "completed_lessons": 6,
+      "total_lessons": 6,
+      "lesson_id": 920102
+    },
+    {
+      "id": 3,
+      "position": 3,
+      "title": "Fluency",
+      "status": "in_progress",
+      "completed_lessons": 4,
+      "total_lessons": 8,
+      "lesson_id": 920103
+    },
+    {
+      "id": 4,
+      "position": 4,
+      "title": "Real-world English",
+      "status": "locked",
+      "completed_lessons": 0,
+      "total_lessons": 8,
+      "lesson_id": 920104
+    }
+  ]
+}
