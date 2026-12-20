@@ -42,7 +42,7 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 			return fmt.Errorf("set migration schema: %w", err)
 		}
 		if err := tx.AutoMigrate(
-			&users.User{}, &users.UserDictionaryWord{}, &topics.Topic{}, &llm.Material{}, &topics.Module{},
+			&users.User{}, &users.UserProfile{}, &users.UserDictionaryWord{}, &topics.Topic{}, &llm.Material{}, &topics.Module{},
 			&topics.Exercise{}, &llm.Answer{}, &llm.LLMRequest{},
 			&topics.CatalogMaterial{}, &topics.CatalogMaterialFavorite{},
 			&topics.UserTopic{},
