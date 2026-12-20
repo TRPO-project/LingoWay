@@ -35,7 +35,7 @@ func (PlacementQuestion) TableName() string { return "placement_questions" }
 // Уникальность user_id гарантирует однократное прохождение на уровне БД.
 type PlacementSession struct {
 	ID                      int64                  `gorm:"column:id;type:bigint;primaryKey;autoIncrement" json:"id"`
-	UserID                  int64                  `gorm:"column:user_id;type:bigint;not null" json:"-"`
+	UserID                  int64                  `gorm:"column:user_id;type:bigint;not null;unique" json:"-"`
 	Status                  PlacementSessionStatus `gorm:"column:status;type:text;not null;default:in_progress" json:"status"`
 	CurrentLevel            models.CEFRLevel       `gorm:"column:current_level;type:text;not null;default:B1" json:"current_level"`
 	AbilityScore            float64                `gorm:"column:ability_score;type:double precision;not null;default:2" json:"-"`

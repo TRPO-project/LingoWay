@@ -1,8 +1,7 @@
 // Главная страница: лендинг для гостей и новых пользователей, дашборд для прошедших Placement Test.
 // API страницы:
-//   GET /api/placement-test/status - маршрут описан в контракте, пока только мок.
-// Нет в реальном API:
-//   сохранение статуса Placement Test и настоящий экран дашборда.
+//   GET /api/placement-test/status - реальный API.
+// Сам дашборд использует мок GET /api/me/dashboard.
 
 import { useEffect, useState } from 'react';
 import { getPlacementStatus } from '../api/placementApi.js';

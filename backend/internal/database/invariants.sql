@@ -595,7 +595,7 @@ BEGIN
             $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
         (21, 'user_profiles', 'user_profiles_user_id_fkey',
             $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
-        (22, 'placement_sessions', 'placement_sessions_user_id_key',
+        (22, 'placement_sessions', 'uni_placement_sessions_user_id',
             $ddl$UNIQUE (user_id)$ddl$),
         (23, 'placement_session_answers', 'placement_session_answers_session_id_step_key',
             $ddl$UNIQUE (session_id, step)$ddl$),

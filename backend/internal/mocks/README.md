@@ -40,12 +40,8 @@
 
 - `GET /api/me`: `common/me.go` — реальный API уже возвращает поля пользователя из БД и `level`;
   мок подставляет `level` из мок-результата Placement Test (или `B2`), только если `level` в БД равен `null`.
-- `GET /api/lessons`: `practice/lessons.go`.
-- `GET /api/lessons/{id}`: `lesson/lessons.id.go`.
 - `GET /api/me/dashboard`: `dashboard/me.dashboard.go` и `dashboard/fixtures/dashboard.json`.
   Значения статичны и не связаны с реальным прогрессом.
-- `GET /api/me/program`: `program/me.program.go` и `program/fixtures/program.json`.
-  Юниты, статусы и прогресс статичны.
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
@@ -59,14 +55,17 @@
 реализованы в реальном API (`backend/internal/httpapi/profile_handlers.go`), поэтому их моки
 автоматически пропускаются при регистрации.
 
+Маршруты `GET`/`POST /api/me/program`, `GET /api/lessons` и `GET /api/lessons/{lesson_id}`
+реализованы в реальном API (`backend/internal/httpapi/program_handlers.go`), поэтому их моки
+автоматически пропускаются при регистрации. Задания и ответы уроков теперь находятся
+по путям `/api/lessons/{lesson_id}/exercises/...`.
+
 ## Мок-маршруты без контракта
 
 Эти маршруты есть только в моках. Они вынесены в раздел «Необходимо реализовать API»
 в начале [docs/CONTRACTS.md](../../../docs/CONTRACTS.md) и отсутствуют в OpenAPI:
 
 - `GET /api/me/dashboard`.
-- `GET /api/me/program`.
-- `GET /api/lessons` и `GET /api/lessons/{id}`.
 
 ## Уроки и тесты
 

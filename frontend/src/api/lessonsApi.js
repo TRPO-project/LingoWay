@@ -1,8 +1,12 @@
 import { ApiError, apiFetch } from './client.js';
 
-// Мок-список уроков. На реальном бэкенде его заменит программа обучения.
+// Уроки программы пользователя.
+// API страницы:
+//   GET /api/lessons?limit=100 - список уроков программы.
+//   GET /api/lessons/{lesson_id} - детали урока с theory и vocabulary.
+// Уроки создаются только после генерации программы.
 export async function getLessons(token, { signal } = {}) {
-  const { payload } = await apiFetch('/api/lessons', { token, signal });
+  const { payload } = await apiFetch('/api/lessons?limit=100', { token, signal });
   if (!payload || !Array.isArray(payload.items)) {
     throw new ApiError('Сервер вернул неожиданный список уроков.');
   }
