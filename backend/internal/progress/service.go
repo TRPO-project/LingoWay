@@ -39,16 +39,19 @@ func (e *ValidationError) Error() string { return e.Message }
 
 func invalid(message string) error { return &ValidationError{Message: message} }
 
-// WordView — слово личного словаря вместе с вычисленными показателями забывания.
+// WordView — слово личного словаря вместе с вычисленными показателями забывания и статусом освоения.
 type WordView struct {
 	ID                     int64
 	Word                   string
 	Translation            *string
 	Definition             *string
+	ExampleSentence        *string
+	Note                   *string
 	Level                  models.CEFRLevel
 	TopicID                *int64
 	SourceExerciseID       *int64
 	SourceCourseExerciseID *int64
+	Status                 WordStatus
 	Repetitions            int
 	CorrectCount           int
 	WrongCount             int
@@ -59,17 +62,20 @@ type WordView struct {
 	LastReviewedAt         time.Time
 	NextReviewAt           time.Time
 	CreatedAt              time.Time
+	UpdatedAt              time.Time
 }
 
 // WordInput — входные данные для сохранения слова в личный словарь вручную или из кастомного источника.
 type WordInput struct {
-	Word           string
-	NormalizedWord string
-	Translation    *string
-	Definition     *string
-	Level          models.CEFRLevel
-	TopicID        *int64
-	IsCorrect      bool
+	Word            string
+	NormalizedWord  string
+	Translation     *string
+	Definition      *string
+	ExampleSentence *string
+	Note            *string
+	Level           models.CEFRLevel
+	TopicID         *int64
+	IsCorrect       bool
 }
 
 // Normalize проверяет и очищает поля WordInput.
@@ -93,6 +99,18 @@ func (i *WordInput) Normalize() error {
 	}
 	i.Definition = definition
 
+	exampleSentence, err := normalizeOptionalText("example_sentence", i.ExampleSentence, maxExampleLength)
+	if err != nil {
+		return err
+	}
+	i.ExampleSentence = exampleSentence
+
+	note, err := normalizeOptionalText("note", i.Note, maxNoteLength)
+	if err != nil {
+		return err
+	}
+	i.Note = note
+
 	if !validLevels[i.Level] {
 		return invalid("level: допустимы A1, A2, B1, B2, C1, C2.")
 	}
@@ -105,6 +123,8 @@ func (i *WordInput) Normalize() error {
 // DictionaryFilter задаёт параметры выборки личного словаря.
 type DictionaryFilter struct {
 	Levels      []models.CEFRLevel
+	Statuses    []WordStatus
+	TopicIDs    []int64
 	NeedsReview *bool
 	Search      string
 	Limit       int
@@ -157,6 +177,12 @@ func (s *Service) ListDictionary(ctx context.Context, userID int64, filter Dicti
 	if len(filter.Levels) > 0 {
 		query = query.Where("level IN ?", filter.Levels)
 	}
+	if len(filter.TopicIDs) > 0 {
+		query = query.Where("topic_id IN ?", filter.TopicIDs)
+	}
+	if len(filter.Statuses) > 0 {
+		query = applyStatusFilter(query, filter.Statuses, now)
+	}
 	if filter.NeedsReview != nil {
 		if *filter.NeedsReview {
 			query = query.Where(
@@ -173,8 +199,8 @@ func (s *Service) ListDictionary(ctx context.Context, userID int64, filter Dicti
 	if filter.Search != "" {
 		pattern := "%" + escapeLike(filter.Search) + "%"
 		query = query.Where(
-			`(word ILIKE ? ESCAPE '\' OR COALESCE(translation, '') ILIKE ? ESCAPE '\' OR COALESCE(definition, '') ILIKE ? ESCAPE '\')`,
-			pattern, pattern, pattern,
+			`(word ILIKE ? ESCAPE '\' OR COALESCE(translation, '') ILIKE ? ESCAPE '\' OR COALESCE(definition, '') ILIKE ? ESCAPE '\' OR COALESCE(example_sentence, '') ILIKE ? ESCAPE '\' OR COALESCE(note, '') ILIKE ? ESCAPE '\')`,
+			pattern, pattern, pattern, pattern, pattern,
 		)
 	}
 
@@ -225,10 +251,12 @@ func (s *Service) SaveWord(ctx context.Context, userID int64, input WordInput) (
 			}
 		}
 		entry := ExtractedWord{
-			Word:           input.Word,
-			NormalizedWord: input.NormalizedWord,
-			Translation:    input.Translation,
-			Definition:     input.Definition,
+			Word:            input.Word,
+			NormalizedWord:  input.NormalizedWord,
+			Translation:     input.Translation,
+			Definition:      input.Definition,
+			ExampleSentence: input.ExampleSentence,
+			Note:            input.Note,
 		}
 		rows, createdCount, err := upsertWordsTx(tx, userID, upsertParams{
 			Words:     []ExtractedWord{entry},
@@ -427,6 +455,181 @@ func (s *Service) DeleteWord(ctx context.Context, userID, wordID int64) error {
 	return nil
 }
 
+// GetWord возвращает одну карточку слова личного словаря текущего пользователя.
+func (s *Service) GetWord(ctx context.Context, userID, wordID int64) (WordView, error) {
+	var row users.UserDictionaryWord
+	err := s.db.WithContext(ctx).
+		Where("id = ? AND user_id = ?", wordID, userID).
+		Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return WordView{}, ErrWordNotFound
+	}
+	if err != nil {
+		return WordView{}, fmt.Errorf("get dictionary word: %w", err)
+	}
+	return wordViewFromModel(row, s.now()), nil
+}
+
+// UpdateWord обновляет редактируемые поля карточки слова (перевод, определение, пример,
+// заметку, уровень, тему), не сбрасывая статистику повторений и забывчивость.
+func (s *Service) UpdateWord(ctx context.Context, userID, wordID int64, patch WordPatch) (WordView, error) {
+	if err := patch.Normalize(); err != nil {
+		return WordView{}, err
+	}
+	now := s.now()
+	var updated users.UserDictionaryWord
+
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row users.UserDictionaryWord
+		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ? AND user_id = ?", wordID, userID).
+			Take(&row).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrWordNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock dictionary word for update: %w", err)
+		}
+
+		if patch.TopicIDSet && patch.TopicID != nil {
+			var count int64
+			if err := tx.Model(&topics.Topic{}).Where("id = ?", *patch.TopicID).Count(&count).Error; err != nil {
+				return fmt.Errorf("check topic: %w", err)
+			}
+			if count == 0 {
+				return ErrTopicNotFound
+			}
+		}
+
+		updates := map[string]any{"updated_at": now}
+		row.UpdatedAt = now
+		if patch.TranslationSet {
+			row.Translation = patch.Translation
+			updates["translation"] = patch.Translation
+		}
+		if patch.DefinitionSet {
+			row.Definition = patch.Definition
+			updates["definition"] = patch.Definition
+		}
+		if patch.ExampleSentenceSet {
+			row.ExampleSentence = patch.ExampleSentence
+			updates["example_sentence"] = patch.ExampleSentence
+		}
+		if patch.NoteSet {
+			row.Note = patch.Note
+			updates["note"] = patch.Note
+		}
+		if patch.LevelSet {
+			row.Level = patch.Level
+			updates["level"] = string(patch.Level)
+		}
+		if patch.TopicIDSet {
+			row.TopicID = patch.TopicID
+			updates["topic_id"] = patch.TopicID
+		}
+
+		if err := tx.Model(&users.UserDictionaryWord{}).
+			Where("id = ? AND user_id = ?", wordID, userID).
+			Updates(updates).Error; err != nil {
+			return fmt.Errorf("update dictionary word fields: %w", err)
+		}
+		updated = row
+		return nil
+	})
+	if err != nil {
+		return WordView{}, err
+	}
+	return wordViewFromModel(updated, now), nil
+}
+
+// GetDictionarySummary возвращает сводку личного словаря по статусам, уровням и забывчивости.
+func (s *Service) GetDictionarySummary(ctx context.Context, userID int64) (DictionarySummary, error) {
+	var words []users.UserDictionaryWord
+	err := s.db.WithContext(ctx).
+		Select("id", "level", "correct_count", "repetitions", "stability_days", "last_reviewed_at").
+		Where("user_id = ?", userID).
+		Find(&words).Error
+	if err != nil {
+		return DictionarySummary{}, fmt.Errorf("load dictionary summary: %w", err)
+	}
+	return CalculateDictionarySummary(words, s.now()), nil
+}
+
+// GetReviewQueue возвращает слова к повторению, отсортированные по убыванию забывчивости.
+func (s *Service) GetReviewQueue(ctx context.Context, userID int64, filter ReviewQueueFilter) (ReviewQueueResult, error) {
+	now := s.now()
+	limit := filter.Limit
+	if limit <= 0 {
+		limit = DefaultReviewQueueLimit
+	}
+	if limit > MaxReviewQueueLimit {
+		limit = MaxReviewQueueLimit
+	}
+
+	base := s.db.WithContext(ctx).Model(&users.UserDictionaryWord{}).
+		Where("user_id = ?", userID).
+		Where(
+			"(repetitions = 0 OR EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0 > stability_days * ?)",
+			now, math.Ln2,
+		)
+	if len(filter.Levels) > 0 {
+		base = base.Where("level IN ?", filter.Levels)
+	}
+	if len(filter.TopicIDs) > 0 {
+		base = base.Where("topic_id IN ?", filter.TopicIDs)
+	}
+
+	var totalDue int64
+	if err := base.Session(&gorm.Session{}).Count(&totalDue).Error; err != nil {
+		return ReviewQueueResult{}, fmt.Errorf("count review queue: %w", err)
+	}
+	if totalDue == 0 {
+		return ReviewQueueResult{Items: []WordView{}, TotalDue: 0}, nil
+	}
+
+	var rows []users.UserDictionaryWord
+	err := base.Session(&gorm.Session{}).
+		Order(clause.Expr{
+			SQL:  "CASE WHEN repetitions = 0 THEN 1.0 ELSE 1.0 - EXP(-GREATEST(0.0, EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0) / stability_days) END DESC, last_reviewed_at ASC, id ASC",
+			Vars: []any{now},
+		}).
+		Limit(limit).
+		Find(&rows).Error
+	if err != nil {
+		return ReviewQueueResult{}, fmt.Errorf("load review queue: %w", err)
+	}
+
+	items := make([]WordView, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, wordViewFromModel(row, now))
+	}
+	return ReviewQueueResult{Items: items, TotalDue: int(totalDue)}, nil
+}
+
+func applyStatusFilter(query *gorm.DB, statuses []WordStatus, now time.Time) *gorm.DB {
+	var clauses []string
+	var args []any
+	for _, st := range statuses {
+		switch st {
+		case WordStatusNew:
+			clauses = append(clauses, "correct_count = 0")
+		case WordStatusNeedsReview:
+			clauses = append(clauses, "(correct_count > 0 AND (repetitions = 0 OR EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0 > stability_days * ?))")
+			args = append(args, now, math.Ln2)
+		case WordStatusMastered:
+			clauses = append(clauses, "(correct_count > 0 AND repetitions >= ? AND stability_days >= ? AND EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0 <= stability_days * ?)")
+			args = append(args, MasteredMinRepetitions, MasteredMinStabilityDays, now, math.Ln2)
+		case WordStatusLearning:
+			clauses = append(clauses, "(correct_count > 0 AND repetitions >= 1 AND (repetitions < ? OR stability_days < ?) AND EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0 <= stability_days * ?)")
+			args = append(args, MasteredMinRepetitions, MasteredMinStabilityDays, now, math.Ln2)
+		}
+	}
+	if len(clauses) == 0 {
+		return query
+	}
+	return query.Where("("+strings.Join(clauses, " OR ")+")", args...)
+}
+
 type upsertParams struct {
 	Words                  []ExtractedWord
 	Level                  models.CEFRLevel
@@ -479,6 +682,8 @@ func upsertWordsTx(tx *gorm.DB, userID int64, params upsertParams) ([]users.User
 				NormalizedWord:         entry.NormalizedWord,
 				Translation:            entry.Translation,
 				Definition:             entry.Definition,
+				ExampleSentence:        entry.ExampleSentence,
+				Note:                   entry.Note,
 				Level:                  params.Level,
 				TopicID:                params.TopicID,
 				SourceExerciseID:       params.SourceExerciseID,
@@ -530,6 +735,14 @@ func upsertWordsTx(tx *gorm.DB, userID int64, params upsertParams) ([]users.User
 			existing.Definition = entry.Definition
 			updates["definition"] = entry.Definition
 		}
+		if entry.ExampleSentence != nil {
+			existing.ExampleSentence = entry.ExampleSentence
+			updates["example_sentence"] = entry.ExampleSentence
+		}
+		if entry.Note != nil {
+			existing.Note = entry.Note
+			updates["note"] = entry.Note
+		}
 		if existing.TopicID == nil && params.TopicID != nil {
 			existing.TopicID = params.TopicID
 			updates["topic_id"] = params.TopicID
@@ -556,15 +769,19 @@ func upsertWordsTx(tx *gorm.DB, userID int64, params upsertParams) ([]users.User
 
 func wordViewFromModel(row users.UserDictionaryWord, now time.Time) WordView {
 	mem := ComputeMemoryState(row.Repetitions, row.StabilityDays, row.LastReviewedAt, now)
+	status := ComputeWordStatus(row.CorrectCount, row.Repetitions, row.StabilityDays, mem)
 	return WordView{
 		ID:                     row.ID,
 		Word:                   row.Word,
 		Translation:            row.Translation,
 		Definition:             row.Definition,
+		ExampleSentence:        row.ExampleSentence,
+		Note:                   row.Note,
 		Level:                  row.Level,
 		TopicID:                row.TopicID,
 		SourceExerciseID:       row.SourceExerciseID,
 		SourceCourseExerciseID: row.SourceCourseExerciseID,
+		Status:                 status,
 		Repetitions:            row.Repetitions,
 		CorrectCount:           row.CorrectCount,
 		WrongCount:             row.WrongCount,
@@ -575,6 +792,7 @@ func wordViewFromModel(row users.UserDictionaryWord, now time.Time) WordView {
 		LastReviewedAt:         row.LastReviewedAt,
 		NextReviewAt:           mem.NextReviewAt,
 		CreatedAt:              row.CreatedAt,
+		UpdatedAt:              row.UpdatedAt,
 	}
 }
 

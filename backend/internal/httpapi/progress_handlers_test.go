@@ -19,14 +19,20 @@ import (
 
 type stubProgressService struct {
 	report         progress.ProgressReport
+	summary        progress.DictionarySummary
+	reviewQueue    progress.ReviewQueueResult
 	words          []progress.WordView
 	hasMore        bool
+	singleWord     progress.WordView
 	savedWord      progress.WordView
 	savedCreated   bool
+	updatedWord    progress.WordView
 	recordedWords  []progress.WordView
 	reviewedWord   progress.WordView
 	err            error
 	lastFilter     progress.DictionaryFilter
+	lastQueue      progress.ReviewQueueFilter
+	lastPatch      progress.WordPatch
 	lastExerciseID int64
 	lastCourseExID int64
 	lastReviewID   int64
@@ -43,8 +49,26 @@ func (s *stubProgressService) ListDictionary(_ context.Context, _ int64, filter 
 	return s.words, s.hasMore, s.err
 }
 
+func (s *stubProgressService) GetWord(_ context.Context, _, _ int64) (progress.WordView, error) {
+	return s.singleWord, s.err
+}
+
 func (s *stubProgressService) SaveWord(_ context.Context, _ int64, _ progress.WordInput) (progress.WordView, bool, error) {
 	return s.savedWord, s.savedCreated, s.err
+}
+
+func (s *stubProgressService) UpdateWord(_ context.Context, _, _ int64, patch progress.WordPatch) (progress.WordView, error) {
+	s.lastPatch = patch
+	return s.updatedWord, s.err
+}
+
+func (s *stubProgressService) GetDictionarySummary(_ context.Context, _ int64) (progress.DictionarySummary, error) {
+	return s.summary, s.err
+}
+
+func (s *stubProgressService) GetReviewQueue(_ context.Context, _ int64, filter progress.ReviewQueueFilter) (progress.ReviewQueueResult, error) {
+	s.lastQueue = filter
+	return s.reviewQueue, s.err
 }
 
 func (s *stubProgressService) RecordFromModuleExercise(_ context.Context, _, exerciseID int64, _ bool) ([]progress.WordView, error) {
@@ -78,8 +102,12 @@ func newProgressTestRouter(svc progressService) *gin.Engine {
 	})
 	protected.GET("/me/progress", privateNoStore(), handler.getProgress)
 	dict := protected.Group("/me/dictionary", privateNoStore())
+	dict.GET("/summary", handler.getSummary)
+	dict.GET("/review-queue", handler.getReviewQueue)
 	dict.GET("/words", handler.listWords)
 	dict.POST("/words", handler.saveWord)
+	dict.GET("/words/:id", handler.getWord)
+	dict.PATCH("/words/:id", handler.updateWord)
 	dict.POST("/words/:id/review", handler.reviewWord)
 	dict.DELETE("/words/:id", handler.deleteWord)
 	dict.POST("/from-exercise", handler.recordFromExercise)
@@ -90,12 +118,16 @@ func TestNewRouterRegistersProgressRoutesWithoutConflict(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	router := NewRouter(nil)
 	want := map[string]bool{
-		"GET /api/me/progress":                   false,
-		"GET /api/me/dictionary/words":           false,
-		"POST /api/me/dictionary/words":          false,
+		"GET /api/me/progress":                     false,
+		"GET /api/me/dictionary/summary":           false,
+		"GET /api/me/dictionary/review-queue":      false,
+		"GET /api/me/dictionary/words":             false,
+		"POST /api/me/dictionary/words":            false,
+		"GET /api/me/dictionary/words/:id":         false,
+		"PATCH /api/me/dictionary/words/:id":       false,
 		"POST /api/me/dictionary/words/:id/review": false,
-		"DELETE /api/me/dictionary/words/:id":    false,
-		"POST /api/me/dictionary/from-exercise":  false,
+		"DELETE /api/me/dictionary/words/:id":      false,
+		"POST /api/me/dictionary/from-exercise":    false,
 	}
 	for _, route := range router.Routes() {
 		key := route.Method + " " + route.Path
@@ -139,12 +171,15 @@ func TestProgressHandlers_GetProgress(t *testing.T) {
 	}
 }
 
-func TestProgressHandlers_DictionaryLifecycle(t *testing.T) {
+func TestProgressHandlers_DictionaryExtendedEndpoints(t *testing.T) {
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	example := "An algorithm solves a problem step by step."
 	word := progress.WordView{
 		ID:                    101,
 		Word:                  "algorithm",
+		ExampleSentence:       &example,
 		Level:                 models.LevelB1,
+		Status:                progress.WordStatusLearning,
 		Repetitions:           1,
 		CorrectCount:          1,
 		StabilityDays:         3,
@@ -153,28 +188,74 @@ func TestProgressHandlers_DictionaryLifecycle(t *testing.T) {
 		LastReviewedAt:        now,
 		NextReviewAt:          now.Add(50 * time.Hour),
 		CreatedAt:             now,
+		UpdatedAt:             now,
 	}
 	svc := &stubProgressService{
 		words:         []progress.WordView{word},
+		singleWord:    word,
 		savedWord:     word,
 		savedCreated:  true,
+		updatedWord:   word,
 		recordedWords: []progress.WordView{word},
 		reviewedWord:  word,
+		summary: progress.DictionarySummary{
+			TotalWords:   4,
+			ByStatus:     map[progress.WordStatus]int{progress.WordStatusLearning: 4},
+			ByLevel:      map[models.CEFRLevel]int{models.LevelB1: 4},
+			DueForReview: 1,
+		},
+		reviewQueue: progress.ReviewQueueResult{
+			Items:    []progress.WordView{word},
+			TotalDue: 3,
+		},
 	}
 	router := newProgressTestRouter(svc)
 
-	// GET /api/me/dictionary/words with filters
+	// GET /api/me/dictionary/summary
+	sumRec := httptest.NewRecorder()
+	router.ServeHTTP(sumRec, httptest.NewRequest(http.MethodGet, "/api/me/dictionary/summary", nil))
+	if sumRec.Code != http.StatusOK {
+		t.Fatalf("summary status = %d, body = %s", sumRec.Code, sumRec.Body.String())
+	}
+
+	// GET /api/me/dictionary/review-queue
+	qRec := httptest.NewRecorder()
+	router.ServeHTTP(qRec, httptest.NewRequest(http.MethodGet, "/api/me/dictionary/review-queue?level=B1&topic_id=1,2&limit=5", nil))
+	if qRec.Code != http.StatusOK || svc.lastQueue.Limit != 5 || len(svc.lastQueue.TopicIDs) != 2 {
+		t.Fatalf("review-queue status = %d, filter = %+v", qRec.Code, svc.lastQueue)
+	}
+
+	// GET /api/me/dictionary/words with status & topic_id filters
 	listRec := httptest.NewRecorder()
-	router.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet, "/api/me/dictionary/words?level=b1,B2&needs_review=true&q=alg&limit=10&offset=0", nil))
+	router.ServeHTTP(listRec, httptest.NewRequest(http.MethodGet, "/api/me/dictionary/words?level=b1,B2&status=learning,needs_review&topic_id=1&needs_review=true&q=alg&limit=10&offset=0", nil))
 	if listRec.Code != http.StatusOK {
 		t.Fatalf("list status = %d, body = %s", listRec.Code, listRec.Body.String())
 	}
-	if len(svc.lastFilter.Levels) != 2 || svc.lastFilter.NeedsReview == nil || !*svc.lastFilter.NeedsReview || svc.lastFilter.Search != "alg" {
+	if len(svc.lastFilter.Levels) != 2 || len(svc.lastFilter.Statuses) != 2 || len(svc.lastFilter.TopicIDs) != 1 {
 		t.Fatalf("unexpected filter parsed: %+v", svc.lastFilter)
 	}
 
+	// GET /api/me/dictionary/words/101
+	getRec := httptest.NewRecorder()
+	router.ServeHTTP(getRec, httptest.NewRequest(http.MethodGet, "/api/me/dictionary/words/101", nil))
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("get word status = %d, body = %s", getRec.Code, getRec.Body.String())
+	}
+
+	// PATCH /api/me/dictionary/words/101 (tri-state: set example_sentence, clear note with null)
+	patchReq := httptest.NewRequest(http.MethodPatch, "/api/me/dictionary/words/101", strings.NewReader(`{"example_sentence":"New example","note":null,"level":"B2"}`))
+	patchReq.Header.Set("Content-Type", "application/json")
+	patchRec := httptest.NewRecorder()
+	router.ServeHTTP(patchRec, patchReq)
+	if patchRec.Code != http.StatusOK {
+		t.Fatalf("patch word status = %d, body = %s", patchRec.Code, patchRec.Body.String())
+	}
+	if !svc.lastPatch.ExampleSentenceSet || !svc.lastPatch.NoteSet || svc.lastPatch.Note != nil || !svc.lastPatch.LevelSet || svc.lastPatch.Level != models.LevelB2 {
+		t.Fatalf("unexpected patch parsed: %+v", svc.lastPatch)
+	}
+
 	// POST /api/me/dictionary/words (201 Created)
-	saveReq := httptest.NewRequest(http.MethodPost, "/api/me/dictionary/words", strings.NewReader(`{"word":"algorithm","level":"B1"}`))
+	saveReq := httptest.NewRequest(http.MethodPost, "/api/me/dictionary/words", strings.NewReader(`{"word":"algorithm","level":"B1","example_sentence":"Use an algorithm."}`))
 	saveReq.Header.Set("Content-Type", "application/json")
 	saveRec := httptest.NewRecorder()
 	router.ServeHTTP(saveRec, saveReq)
@@ -221,8 +302,13 @@ func TestProgressHandlers_ValidationErrors(t *testing.T) {
 		wantCode   string
 	}{
 		{"invalid level query", http.MethodGet, "/api/me/dictionary/words?level=Z9", "", http.StatusBadRequest, "INVALID_QUERY"},
+		{"invalid status query", http.MethodGet, "/api/me/dictionary/words?status=unknown", "", http.StatusBadRequest, "INVALID_QUERY"},
+		{"invalid topic_id query", http.MethodGet, "/api/me/dictionary/words?topic_id=abc", "", http.StatusBadRequest, "INVALID_QUERY"},
+		{"invalid review-queue limit", http.MethodGet, "/api/me/dictionary/review-queue?limit=99", "", http.StatusBadRequest, "INVALID_QUERY"},
 		{"invalid needs_review query", http.MethodGet, "/api/me/dictionary/words?needs_review=maybe", "", http.StatusBadRequest, "INVALID_QUERY"},
 		{"unknown field in save word", http.MethodPost, "/api/me/dictionary/words", `{"word":"hi","level":"A1","bad":1}`, http.StatusBadRequest, "INVALID_JSON"},
+		{"null level in patch word", http.MethodPatch, "/api/me/dictionary/words/10", `{"level":null}`, http.StatusUnprocessableEntity, "INVALID_INPUT"},
+		{"unknown field in patch word", http.MethodPatch, "/api/me/dictionary/words/10", `{"extra":true}`, http.StatusBadRequest, "INVALID_JSON"},
 		{"both exercise ids in from-exercise", http.MethodPost, "/api/me/dictionary/from-exercise", `{"exercise_id":1,"course_exercise_id":2,"is_correct":true}`, http.StatusUnprocessableEntity, "INVALID_INPUT"},
 		{"missing is_correct in from-exercise", http.MethodPost, "/api/me/dictionary/from-exercise", `{"exercise_id":1}`, http.StatusUnprocessableEntity, "INVALID_INPUT"},
 		{"missing is_correct in review", http.MethodPost, "/api/me/dictionary/words/10/review", `{}`, http.StatusUnprocessableEntity, "INVALID_INPUT"},

@@ -15,12 +15,14 @@ const (
 	maxDefinitionLength  = 500
 )
 
-// ExtractedWord — слово, извлечённое из задания (с опциональным переводом или определением).
+// ExtractedWord — слово, извлечённое из задания (с опциональным переводом, определением или примером).
 type ExtractedWord struct {
-	Word           string
-	NormalizedWord string
-	Translation    *string
-	Definition     *string
+	Word            string
+	NormalizedWord  string
+	Translation     *string
+	Definition      *string
+	ExampleSentence *string
+	Note            *string
 }
 
 // NormalizeWord очищает слово от лишних пробелов и проверяет длину и отсутствие NUL-байтов.
