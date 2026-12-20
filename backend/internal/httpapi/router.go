@@ -49,6 +49,8 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 		registerPlacementRoutes(protected, database)
 		registerProgressRoutes(protected, database)
 		registerProgramRoutes(protected, database)
+		registerDashboardRoutes(protected, database)
+		registerDailyTaskRoutes(protected, database)
 
 		admin := protected.Group("/admin")
 		admin.Use(middleware.RequireRole(users.RoleAdmin))
