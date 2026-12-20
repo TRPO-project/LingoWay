@@ -254,6 +254,103 @@
 | 409 `TOPIC_IN_USE` | на тему ссылаются материалы или модули |
 | 422 `INVALID_INPUT` | неверные `slug` или `name`, пустое тело, попытка изменить `slug` |
 
+## Прогресс по уровням и личный словарь
+
+Все запросы требуют `Authorization: Bearer <токен>`. Пользователь определяется по токену, в ответ добавляется `Cache-Control: private, no-store`. Формат ошибок и пагинации единый с каталогом. Неизвестные поля в теле `POST` запрещены (`400 INVALID_JSON`), размер тела ограничен 16 КиБ (`413 REQUEST_TOO_LARGE`).
+
+Прогресс считается по переходам уровней CEFR на основе слов из личного словаря пользователя с учётом экспоненциальной кривой забывания Эббингауза:
+`R(t) = exp(-t / stability_days)`, где `t` — число дней с `last_reviewed_at`.
+Коэффициент забывчивости слова равен `1 - R(t)`. При `repetitions = 0` (слово ещё не отвечено верно или последняя попытка была с ошибкой) вклад слова равен `0`, а `needs_review = true`. При каждом верном повторении `stability_days` удваивается (с 3 до 365 дней), при ошибке — уменьшается вдвое (до минимума 0.5 дня) и `repetitions` сбрасывается в `0`. Порог повторения: `R(t) < 0.5`.
+
+Целевые пороги слов по переходам:
+- `A1 -> A2`: 500 слов уровня `A1`
+- `A2 -> B1`: 1000 слов уровня `A2`
+- `B1 -> B2`: 1500 слов уровня `B1`
+- `B2 -> C1`: 2000 слов уровня `B2`
+- `C1 -> C2`: 2500 слов уровней `C1` и `C2`
+
+### GET /api/me/progress
+Прогресс по уровням и сводка по забывчивости:
+
+```json
+{
+  "summary": {
+    "total_words": 42,
+    "effective_words": 35.62,
+    "average_retention": 0.8481,
+    "average_forgetting_coefficient": 0.1519,
+    "words_due_for_review": 5
+  },
+  "levels": [
+    {
+      "from_level": "A1",
+      "to_level": "A2",
+      "target_words": 500,
+      "words_total": 20,
+      "effective_words": 18.4,
+      "progress_percent": 3.68,
+      "average_retention": 0.92,
+      "forgetting_coefficient": 0.08,
+      "words_due_for_review": 1
+    }
+  ],
+  "forgetting_model": {
+    "formula": "R(t) = exp(-t / stability_days)",
+    "initial_stability_days": 3,
+    "review_threshold": 0.5
+  }
+}
+```
+
+### GET /api/me/dictionary/words
+Постраничный список слов личного словаря. Параметры: `level` (`A1` или `A1,A2`), `needs_review` (`true` или `false`), `q` (поиск по слову, переводу и определению, до 100 символов), `limit` (1–100, по умолчанию 20), `offset`. При `needs_review=true` первыми идут слова, наиболее нуждающиеся в повторении.
+
+### POST /api/me/dictionary/words
+Добавить новое слово (ответ `201`) или обновить существующее как повторение (ответ `200`).
+
+```json
+{
+  "word": "algorithm",
+  "translation": "алгоритм",
+  "definition": "a set of steps to solve a problem",
+  "level": "B1",
+  "topic_id": 1,
+  "is_correct": true
+}
+```
+
+Поля `translation`, `definition`, `topic_id`, `is_correct` необязательны (`is_correct` по умолчанию `true`).
+
+### POST /api/me/dictionary/from-exercise
+Извлечь целевые слова из задания модуля (`exercise_id`) или курса (`course_exercise_id`) и сохранить/обновить их в личном словаре. Извлекаются слова из `vocabulary_gap`, `vocabulary_context_choice`, `vocabulary_matching_translation`, `vocabulary_matching_definition` и поля `content.vocabulary` открытых вопросов; для чисто грамматических заданий возвращается пустой список.
+
+```json
+{
+  "exercise_id": 12,
+  "is_correct": true
+}
+```
+
+Ответ `200`: `{"items": [...], "extracted_count": 1}`.
+
+### POST /api/me/dictionary/words/{id}/review
+Зафиксировать результат повторения слова (`{"is_correct": true}` или `false`) и пересчитать `stability_days`, `retention` и `forgetting_coefficient`. Ответ `200` с обновлённым словом, `404` если слова нет.
+
+### DELETE /api/me/dictionary/words/{id}
+Удалить слово из личного словаря. Ответ `204`, `404` если слова нет.
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 400 `INVALID_JSON` | тело не JSON, неизвестное поле, лишние данные после объекта |
+| 400 `INVALID_ID`, `INVALID_QUERY` | неверный идентификатор или параметр фильтра |
+| 401 `UNAUTHORIZED` | нет токена или пользователь удалён |
+| 403 `ACCOUNT_BLOCKED` | аккаунт заблокирован |
+| 404 `NOT_FOUND` | слово или доступное задание не найдены |
+| 413 `REQUEST_TOO_LARGE` | тело больше 16 КиБ |
+| 422 `INVALID_INPUT` | неверные данные запроса |
+| 422 `TOPIC_NOT_FOUND` | указанной темы не существует |
+
 ## Выбранные темы пользователя
 
 Требуют `Authorization: Bearer <токен>`. Выбор нужен для программы обучения и фильтра по умолчанию в каталоге.

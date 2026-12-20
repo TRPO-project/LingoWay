@@ -7,11 +7,12 @@
 - [Шаблоны JSON Schema](exercise-templates.json), [девять примеров с ключами и ответами](exercise-examples.json).
 - [OpenAPI v0.2](be3/openapi.json).
 
-## 1. Четырнадцать таблиц
+## 1. Пятнадцать таблиц
 
 | Таблица | Что хранит |
 |---|---|
 | `users` | Учётная запись: email, хэш пароля, имя, роль, признак блокировки, дата создания |
+| `user_dictionary_words` | Личный словарь пользователя: выученные слова из заданий, уровень CEFR, счётчики повторений и сила памяти (`stability_days`) для расчёта забывчивости и прогресса по уровням |
 | `topics` | Темы: IT, авиация, музыка и другие |
 | `user_topics` | Темы, выбранные пользователем, с приоритетом (`position` с 1, до 5 тем) |
 | `materials` | Исходный материал, автор, тема, текст или ссылка на файл в S3, извлечённый текст и CEFR |
@@ -255,7 +256,7 @@ S3-совместимое хранилище, включая выбранную 
 | Пакет | Содержимое |
 |---|---|
 | [`models`](../backend/internal/models) | Общие перечисления типов и состояний (`enums.go`), тип `JSON` (`json.go`) |
-| [`users`](../backend/internal/models/users) | `User`, `UserRole` — пользователь и его роль |
+| [`users`](../backend/internal/models/users) | `User`, `UserRole`, `UserDictionaryWord` — пользователь, его роль и личный словарь |
 | [`topics`](../backend/internal/models/topics) | `Topic`, `Module`, `Exercise` — темы, модули и задания |
 | [`llm`](../backend/internal/models/llm) | `Material`, `Answer`, `LLMRequest` — материалы, ответы и очередь LLM |
 
