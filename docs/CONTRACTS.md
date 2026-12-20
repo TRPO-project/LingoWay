@@ -12,14 +12,16 @@
 | Learning Program (`/program`) | `GET /api/me/program` | Юниты программы, статусы и прогресс | `backend/internal/mocks/program/` |
 | Practice (`/practice`) | `GET /api/lessons` | Список уроков программы | `backend/internal/mocks/practice/` |
 | Lesson (`/lessons/{lesson_id}`) | `GET /api/lessons/{lesson_id}` | Теория, словарь и ссылка на модуль урока | `backend/internal/mocks/lesson/` |
+| Profile (`/profile`) | `GET /api/me/profile` | Учебные цели и сводка предпочтений | `backend/internal/mocks/profile/` |
+| Settings (`/settings`) | `GET /api/me/settings`, `PATCH /api/me/settings` | Настройки обучения | `backend/internal/mocks/settings/` |
 | Topics & Goals (`/topics`) | `GET /api/me/preferences`, `PATCH /api/me/preferences` | Цели и недельная нагрузка пользователя | `backend/internal/mocks/topicsgoals/` |
 
 Остальные страницы используют только реализованные маршруты или маршруты, которые уже
 описаны в OpenAPI, включая `/api/placement-test/status` и `/api/placement-test/finish`.
 
 Дополнительно нужно доработать существующий `GET /api/me`: в реальном ответе сейчас
-только `user_id` и `role`, а фронтенду для шапки и дашборда нужны `name`, `email` и
-`level`.
+только `user_id` и `role`, а фронтенду для шапки, дашборда, профиля и настроек нужны
+`name`, `email` и `level`.
 
 ## Общая проектируемая модель v0.2: пользователи, модули и задания
 
