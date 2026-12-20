@@ -389,3 +389,77 @@ CREATE INDEX IF NOT EXISTS catalog_favorites_material_idx ON public.catalog_mate
 
 -- Standalone index: user_topics_topic_idx
 CREATE INDEX IF NOT EXISTS user_topics_topic_idx ON public.user_topics USING btree (topic_id);
+
+
+-- migrate:statement
+
+-- Таблицы курса (course_*). Длины текстов проверяет код (пакет course), здесь только
+-- допустимые значения и внешние ключи. Ключи на задания и темы без каскада: занятое
+-- задание или тему удалить нельзя. Связи модуля удаляются вместе с ним.
+DO $$
+DECLARE
+    constraint_record record;
+BEGIN
+    FOR constraint_record IN
+        SELECT * FROM (VALUES
+        (1, 'course_module_exercises', 'course_module_exercises_module_id_position_key',
+            $ddl$UNIQUE (module_id, "position")$ddl$),
+        (2, 'course_exercises', 'course_exercises_type_check',
+            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_matching_translation'::text, 'vocabulary_matching_definition'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text, 'grammar_word_order'::text, 'comprehension_question'::text, 'reasoning_question'::text]))$ddl$),
+        (3, 'course_exercises', 'course_exercises_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (4, 'course_exercises', 'course_exercises_text_check',
+            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0 AND length(btrim(explanation)) > 0)$ddl$),
+        (5, 'course_exercises', 'course_exercises_json_check',
+            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text)$ddl$),
+        (6, 'course_modules', 'course_modules_title_check',
+            $ddl$CHECK (length(btrim(title)) > 0)$ddl$),
+        (7, 'course_modules', 'course_modules_level_from_check',
+            $ddl$CHECK (level_from = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (8, 'course_modules', 'course_modules_level_to_check',
+            $ddl$CHECK (level_to = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        -- Диапазон: один уровень или два соседних, level_from не выше level_to.
+        (9, 'course_modules', 'course_modules_level_range_check',
+            $ddl$CHECK (array_position(ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text], level_to) - array_position(ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text], level_from) BETWEEN 0 AND 1)$ddl$),
+        (10, 'course_module_exercises', 'course_module_exercises_position_check',
+            $ddl$CHECK ("position" > 0)$ddl$),
+        (11, 'course_exercises', 'course_exercises_topic_id_fkey',
+            $ddl$FOREIGN KEY (topic_id) REFERENCES public.topics(id)$ddl$),
+        (12, 'course_module_topics', 'course_module_topics_module_id_fkey',
+            $ddl$FOREIGN KEY (module_id) REFERENCES public.course_modules(id) ON DELETE CASCADE$ddl$),
+        (13, 'course_module_topics', 'course_module_topics_topic_id_fkey',
+            $ddl$FOREIGN KEY (topic_id) REFERENCES public.topics(id)$ddl$),
+        (14, 'course_module_exercises', 'course_module_exercises_module_id_fkey',
+            $ddl$FOREIGN KEY (module_id) REFERENCES public.course_modules(id) ON DELETE CASCADE$ddl$),
+        (15, 'course_module_exercises', 'course_module_exercises_exercise_id_fkey',
+            $ddl$FOREIGN KEY (exercise_id) REFERENCES public.course_exercises(id)$ddl$)
+        ) AS definitions(ordinal, table_name, constraint_name, definition)
+        ORDER BY ordinal
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format('public.%I', constraint_record.table_name)::regclass
+              AND conname = constraint_record.constraint_name
+        ) THEN
+            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I %s',
+                constraint_record.table_name, constraint_record.constraint_name,
+                constraint_record.definition);
+        END IF;
+    END LOOP;
+END
+$$;
+
+-- migrate:statement
+
+-- Standalone index: course_exercises_topic_level_idx
+CREATE INDEX IF NOT EXISTS course_exercises_topic_level_idx ON public.course_exercises USING btree (topic_id, level, id DESC);
+
+-- migrate:statement
+
+-- Standalone index: course_module_exercises_exercise_idx
+CREATE INDEX IF NOT EXISTS course_module_exercises_exercise_idx ON public.course_module_exercises USING btree (exercise_id);
+
+-- migrate:statement
+
+-- Standalone index: course_module_topics_topic_idx
+CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_module_topics USING btree (topic_id);

@@ -352,3 +352,94 @@
 - `correct` и `total` считаются на сервере. Уровень CEFR и адаптивная логика тоже должны считаться на сервере, а не на фронтенде.
 
 В моке три вопроса модуля `900001`. Временная шкала: 0-1 правильных даёт `A1`, 2 правильных даёт `A2`, 3 правильных даёт `B1`. На реальном бэкенде эту шкалу нужно заменить адаптивным Placement Test и нормальным расчётом уровня.
+
+
+
+## Курс: админ-API заданий
+
+Доступно только роли `admin`: без токена 401, с токеном обычного пользователя 403. Формат ошибок и пагинации как у каталога. Задание самостоятельное: у него своя тема и свой уровень, а в модули оно собирается отдельно (админ-API модулей описан отдельно). Ответы содержат `answer_key` и `explanation`, поэтому эти маршруты нельзя использовать для показа заданий ученикам.
+
+Объект задания:
+```json
+{
+  "id": 7, "topic_id": 1, "level": "B1", "type": "grammar_tense",
+  "instruction": "Выберите правильный вариант.",
+  "question_text": "I ___ this database last year.",
+  "content": {"format": "single_choice", "options": [
+    {"id": "c1", "text": "created"}, {"id": "c2", "text": "have created"},
+    {"id": "c3", "text": "create"}, {"id": "c4", "text": "will create"}]},
+  "answer_key": {"correct_choice_id": "c1"},
+  "explanation": "Last year означает Past Simple.",
+  "modules_count": 1,
+  "modules": [{"id": 3, "title": "Past Simple A1-A2"}],
+  "created_at": "2026-11-26T10:00:00Z", "updated_at": "2026-11-26T10:00:00Z"
+}
+```
+
+### GET /api/admin/course/exercises
+Список, сначала новые. Элемент: `id`, `topic_id`, `level`, `type`, `question_text`, `modules_count`, `created_at`, `updated_at` (без содержимого, ключа и объяснения).
+
+| Параметр | Значение |
+|---|---|
+| `topic_id` | один или несколько ID темы: `1` или `1,3` |
+| `level` | один или несколько уровней: `B1` или `B1,B2` |
+| `type` | один или несколько типов: `grammar_tense,grammar_brackets` |
+| `q` | поиск по тексту вопроса, до 100 символов |
+| `unused` | `true` только задания вне модулей, `false` только входящие хотя бы в один |
+| `limit`, `offset` | постраничная выдача |
+
+Условия объединяются через «и», несколько значений внутри одного параметра через «или».
+
+### GET /api/admin/course/exercises/{id}
+Полное задание (объект выше). 404, если нет.
+
+### POST /api/admin/course/exercises
+Создать задание. Ответ 201 с полным заданием. Тело: `topic_id`, `level`, `type`, `instruction`, `question_text`, `content`, `answer_key`, `explanation`. Неизвестные поля запрещены.
+
+### PUT /api/admin/course/exercises/{id}
+Полная замена: передаются все поля, как при создании (тип тоже можно сменить). Ответ 200. Если меняются `topic_id` или `level`, они должны подходить всем модулям, где лежит задание (тема входит в темы модуля, уровень в его диапазоне), иначе 409 `EXERCISE_MODULE_CONFLICT` и ничего не меняется. Правка текста, ключа и объяснения действует сразу во всех модулях.
+
+### DELETE /api/admin/course/exercises/{id}
+Ответ 204. Если задание входит в модули, 409 `EXERCISE_IN_USE`: сначала уберите его из модулей.
+
+### Формат content и answer_key
+Как у заданий BE3 ([шаблоны](exercise-templates.json), [примеры](exercise-examples.json)). ID вариантов, пар и слов (`c1`, `w1`, `r1`, `t1`) строит редактор. Сервер хранит порядок элементов как прислан. Лишние поля запрещены, `distractor_types` не поддерживается.
+
+| Тип (`type`) | `content.format` | Правила |
+|---|---|---|
+| `vocabulary_gap`, `vocabulary_context_choice`, `grammar_brackets`, `grammar_tense` | `single_choice` | ровно 4 варианта с разными ID; `answer_key.correct_choice_id` один из ID |
+| `vocabulary_matching_translation`, `vocabulary_matching_definition` | `matching` | 4–6 элементов слева и столько же справа; `answer_key.pairs` по одной паре на элемент, каждый ID ровно один раз |
+| `grammar_word_order` | `word_order` | `source_text`, `target_language: "en"`, `word_bank` 2–40 слов; `answer_key.token_ids` 2–40 разных ID из банка (лишние слова допустимы), необязательный `correct_translation` |
+| `comprehension_question`, `reasoning_question` | `free_text` | `context`, необязательный `vocabulary` ровно из 5 разных слов; `answer_key.rubric.criteria` 1–10 критериев, необязательный `reference_answer` |
+
+### Ограничения длины
+| Поле | Максимум (символов) |
+|---|---|
+| `instruction` | 300 |
+| `question_text`, `source_text`, `correct_translation`, `reference_answer` | 1000 |
+| `explanation` | 2000 |
+| текст варианта, элемента пары, слова, критерия | 300 |
+| `context` | 5000 |
+| ID | 64 |
+
+Все поля обязательны и непусты, кроме отмеченных «необязательный». Пробелы по краям обрезаются. Тело запроса не больше 256 КиБ.
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 400 `INVALID_JSON` | тело не JSON, неизвестное поле, лишние данные после объекта |
+| 400 `INVALID_ID`, `INVALID_QUERY` | неверный идентификатор или параметр фильтра |
+| 404 `NOT_FOUND` | задания нет |
+| 409 `EXERCISE_IN_USE` | удаление задания, которое входит в модули |
+| 409 `EXERCISE_MODULE_CONFLICT` | новые тема или уровень не подходят модулям задания |
+| 413 `REQUEST_TOO_LARGE` | тело больше 256 КиБ |
+| 422 `INVALID_INPUT` | данные не прошли проверку (в `message` указано поле) |
+| 422 `TOPIC_NOT_FOUND` | темы с таким `topic_id` нет |
+
+Ответы 409 содержат список модулей, чтобы админ знал, где править:
+```json
+{"error": {"code": "EXERCISE_IN_USE", "message": "Задание входит в модули. Уберите его из модулей, затем удалите.",
+           "modules": [{"id": 3, "title": "Past Simple A1-A2"}]}}
+```
+
+Тему, на которую ссылаются задания, удалить нельзя: `DELETE /api/admin/topics/{id}` вернёт 409 `TOPIC_IN_USE`.
