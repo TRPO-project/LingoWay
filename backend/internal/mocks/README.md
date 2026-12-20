@@ -17,7 +17,9 @@
 - `placement/` - `GET /api/placement-test/status`, `POST /api/placement-test/finish`
   и фикстуры Placement Test.
 - `practice/` - `GET /api/lessons` и `fixtures/lessons.json`.
+- `profile/` - `GET /api/me/profile` и `fixtures/profile.json`.
 - `program/` - `GET /api/me/program` и `fixtures/program.json`.
+- `settings/` - `GET` и `PATCH /api/me/settings`; значения хранятся в памяти.
 - `topicsgoals/` - `GET` и `PATCH /api/me/preferences`.
 
 В корне пакета остаются общий `Wrap`, реестры маршрутов и patch-правил, ошибки,
@@ -46,6 +48,10 @@
   Значения статичны и не связаны с реальным прогрессом.
 - `GET /api/me/program`: `program/me.program.go` и `program/fixtures/program.json`.
   Юниты, статусы и прогресс статичны.
+- `GET /api/me/profile`: `profile/me.profile.go` и `profile/fixtures/profile.json`.
+  Учебные цели и сводка настроек; дневная цель берётся из мок-настроек.
+- `GET /api/me/settings`, `PATCH /api/me/settings`: `settings/`. Дневная цель,
+  уведомления, сложность и вариант английского хранятся в памяти процесса.
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
@@ -59,6 +65,8 @@
 
 - `GET /api/me/dashboard`.
 - `GET /api/me/program`.
+- `GET /api/me/profile`.
+- `GET` и `PATCH /api/me/settings`.
 - `GET` и `PATCH /api/me/preferences`.
 - `GET /api/lessons` и `GET /api/lessons/{id}`.
 

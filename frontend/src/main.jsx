@@ -8,7 +8,9 @@ import Home from './pages/Home.jsx';
 import LessonPage from './pages/Lesson.jsx';
 import PlacementTest from './pages/PlacementTest.jsx';
 import Practice from './pages/Practice.jsx';
+import Profile from './pages/Profile.jsx';
 import Program from './pages/Program.jsx';
+import Settings from './pages/Settings.jsx';
 import StubPage from './pages/StubPage.jsx';
 import TopicsGoals from './pages/TopicsGoals.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
@@ -65,7 +67,11 @@ createRoot(document.getElementById('root')).render(
         />
         <Route
           path="/profile"
-          element={<StubPage title="Профиль" description="Экран профиля появится позже." />}
+          element={<RequireAuth><Profile /></RequireAuth>}
+        />
+        <Route
+          path="/settings"
+          element={<RequireAuth><Settings /></RequireAuth>}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

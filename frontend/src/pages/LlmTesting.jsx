@@ -17,6 +17,7 @@ import ExerciseSettings, { defaultTypes } from '../features/llm-testing/Exercise
 import Lesson from '../features/llm-testing/Lesson.jsx';
 import Icon from '../features/llm-testing/Icon.jsx';
 import { checkHealth, createMaterial, createModule, extractMaterialFile, getExercises, newRequestKey, waitForReady } from '../features/llm-testing/api.js';
+import '../features/llm-testing/llm-testing.css';
 
 function Header({ view, setView, canOpenLesson }) {
   const [health, setHealth] = useState('checking');
@@ -196,7 +197,7 @@ export default function App() {
     module: 'Материал готов. Модель составляет упражнения…',
     exercises: 'Загружаем упражнения готового модуля…',
   }[activity];
-  return <>
+  return <div className="llm-testing">
     <Header view={view} setView={switchView} canOpenLesson={Boolean(lesson && !activity)}/>
     <main className="workspace">
       {view === 'material' && <>
@@ -214,5 +215,5 @@ export default function App() {
       </>}
       {lesson && <div hidden={view !== 'lesson'}><Lesson {...lesson} onBack={() => switchView('material')}/></div>}
     </main>
-  </>;
+  </div>;
 }
