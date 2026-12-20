@@ -463,3 +463,43 @@ CREATE INDEX IF NOT EXISTS course_module_exercises_exercise_idx ON public.course
 
 -- Standalone index: course_module_topics_topic_idx
 CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_module_topics USING btree (topic_id);
+
+-- migrate:statement
+
+-- Профиль и уровень пользователя (users.level, user_profiles).
+-- Строка профиля удаляется каскадом вместе с пользователем.
+DO $$
+DECLARE
+    constraint_record record;
+BEGIN
+    FOR constraint_record IN
+        SELECT * FROM (VALUES
+        (1, 'users', 'users_level_check',
+            $ddl$CHECK (level IS NULL OR level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (2, 'user_profiles', 'user_profiles_daily_goal_minutes_check',
+            $ddl$CHECK (daily_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
+        (3, 'user_profiles', 'user_profiles_weekly_goal_minutes_check',
+            $ddl$CHECK (weekly_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
+        (4, 'user_profiles', 'user_profiles_difficulty_check',
+            $ddl$CHECK (difficulty = ANY (ARRAY['adaptive'::text, 'easy'::text, 'hard'::text]))$ddl$),
+        (5, 'user_profiles', 'user_profiles_language_variant_check',
+            $ddl$CHECK (language_variant = ANY (ARRAY['US'::text, 'UK'::text]))$ddl$),
+        (6, 'user_profiles', 'user_profiles_goals_check',
+            $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
+        (7, 'user_profiles', 'user_profiles_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$)
+        ) AS definitions(ordinal, table_name, constraint_name, definition)
+        ORDER BY ordinal
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format('public.%I', constraint_record.table_name)::regclass
+              AND conname = constraint_record.constraint_name
+        ) THEN
+            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I %s',
+                constraint_record.table_name, constraint_record.constraint_name,
+                constraint_record.definition);
+        END IF;
+    END LOOP;
+END
+$$;

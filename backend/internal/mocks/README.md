@@ -38,25 +38,23 @@
 
 ## Сейчас замокано
 
-- `GET /api/me`: `common/me.go`, поля пользователя из БД; уровень `B2` по умолчанию, а после
-  прохождения Placement Test - уровень из мок-результата.
-- `GET /api/me/preferences`, `PATCH /api/me/preferences`: `topicsgoals/me.preferences.go`;
-  значения хранятся в памяти процесса.
+- `GET /api/me`: `common/me.go` — реальный API уже возвращает поля пользователя из БД и `level`;
+  мок подставляет `level` из мок-результата Placement Test (или `B2`), только если `level` в БД равен `null`.
 - `GET /api/lessons`: `practice/lessons.go`.
 - `GET /api/lessons/{id}`: `lesson/lessons.id.go`.
 - `GET /api/me/dashboard`: `dashboard/me.dashboard.go` и `dashboard/fixtures/dashboard.json`.
   Значения статичны и не связаны с реальным прогрессом.
 - `GET /api/me/program`: `program/me.program.go` и `program/fixtures/program.json`.
   Юниты, статусы и прогресс статичны.
-- `GET /api/me/profile`: `profile/me.profile.go` и `profile/fixtures/profile.json`.
-  Учебные цели и сводка настроек; дневная цель берётся из мок-настроек.
-- `GET /api/me/settings`, `PATCH /api/me/settings`: `settings/`. Дневная цель,
-  уведомления, сложность и вариант английского хранятся в памяти процесса.
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
 - `GET /api/placement-test/status`, `POST /api/placement-test/finish`: `placement/`.
   Результат и уровень хранятся в памяти процесса и сбрасываются при перезапуске бэкенда.
+
+Маршруты `GET /api/me/profile`, `GET`/`PATCH /api/me/settings` и `GET`/`PATCH /api/me/preferences`
+реализованы в реальном API (`backend/internal/httpapi/profile_handlers.go`), поэтому их моки
+автоматически пропускаются при регистрации.
 
 ## Мок-маршруты без контракта
 
@@ -65,9 +63,6 @@
 
 - `GET /api/me/dashboard`.
 - `GET /api/me/program`.
-- `GET /api/me/profile`.
-- `GET` и `PATCH /api/me/settings`.
-- `GET` и `PATCH /api/me/preferences`.
 - `GET /api/lessons` и `GET /api/lessons/{id}`.
 
 ## Уроки и тесты

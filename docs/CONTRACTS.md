@@ -12,16 +12,11 @@
 | Learning Program (`/program`) | `GET /api/me/program` | Юниты программы, статусы и прогресс | `backend/internal/mocks/program/` |
 | Practice (`/practice`) | `GET /api/lessons` | Список уроков программы | `backend/internal/mocks/practice/` |
 | Lesson (`/lessons/{lesson_id}`) | `GET /api/lessons/{lesson_id}` | Теория, словарь и ссылка на модуль урока | `backend/internal/mocks/lesson/` |
-| Profile (`/profile`) | `GET /api/me/profile` | Учебные цели и сводка предпочтений | `backend/internal/mocks/profile/` |
-| Settings (`/settings`) | `GET /api/me/settings`, `PATCH /api/me/settings` | Настройки обучения | `backend/internal/mocks/settings/` |
-| Topics & Goals (`/topics`) | `GET /api/me/preferences`, `PATCH /api/me/preferences` | Цели и недельная нагрузка пользователя | `backend/internal/mocks/topicsgoals/` |
 
 Остальные страницы используют только реализованные маршруты или маршруты, которые уже
 описаны в OpenAPI, включая `/api/placement-test/status` и `/api/placement-test/finish`.
-
-Дополнительно нужно доработать существующий `GET /api/me`: в реальном ответе сейчас
-только `user_id` и `role`, а фронтенду для шапки, дашборда, профиля и настроек нужны
-`name`, `email` и `level`.
+Маршруты профиля (`GET /api/me`, `GET /api/me/profile`, `GET`/`PATCH /api/me/settings`,
+`GET`/`PATCH /api/me/preferences`) реализованы на бэкенде и описаны ниже.
 
 ## Общая проектируемая модель v0.2: пользователи, модули и задания
 
@@ -253,6 +248,108 @@
 | 409 `TOPIC_SLUG_EXISTS` | тема с таким `slug` уже есть |
 | 409 `TOPIC_IN_USE` | на тему ссылаются материалы или модули |
 | 422 `INVALID_INPUT` | неверные `slug` или `name`, пустое тело, попытка изменить `slug` |
+
+## Профиль, настройки и предпочтения пользователя
+
+Все запросы требуют `Authorization: Bearer <токен>`. Пользователь определяется по токену, в ответ добавляется `Cache-Control: private, no-store`. Формат ошибок единый: `{"error": {"code": "...", "message": "..."}}`. Неизвестные поля в теле `PATCH` запрещены (`400 INVALID_JSON`), размер тела ограничен 16 КиБ (`413 REQUEST_TOO_LARGE`).
+
+Если пользователь ещё не сохранял настройки или цели, `GET`-маршруты возвращают значения по умолчанию (`daily_goal_minutes: 30`, `weekly_goal_minutes: 30`, `notifications: true`, `difficulty: "adaptive"`, `language_variant: "US"`, `goals: ["travel", "work"]`). При первом `PATCH` запись в `user_profiles` создаётся автоматически.
+
+### GET /api/me
+Возвращает данные текущей учётной записи (без `password_hash`). Поле `user_id` дублирует `id` для обратной совместимости. Поле `level` равно `null`, пока не пройден Placement Test.
+
+```json
+{
+  "id": 1,
+  "user_id": 1,
+  "email": "user@mail.com",
+  "name": "Иван",
+  "role": "student",
+  "is_blocked": false,
+  "level": null,
+  "created_at": "2026-10-15T10:00:00Z"
+}
+```
+
+### GET /api/me/profile
+Сводка профиля пользователя: данные учётной записи, выбранные коды целей (`goals`), человекочитаемый список учебных целей (`learning_goals`, включая дневную цель) и настройки обучения (`preferences`).
+
+```json
+{
+  "user": {
+    "id": 1,
+    "email": "user@mail.com",
+    "name": "Иван",
+    "role": "student",
+    "is_blocked": false,
+    "level": "B1",
+    "created_at": "2026-10-15T10:00:00Z"
+  },
+  "goals": ["travel", "work"],
+  "learning_goals": [
+    "Путешествия",
+    "Работа",
+    "Ежедневно 30 мин"
+  ],
+  "preferences": {
+    "daily_goal_minutes": 30,
+    "weekly_goal_minutes": 30,
+    "notifications": true,
+    "difficulty": "adaptive",
+    "language_variant": "US"
+  }
+}
+```
+
+### GET /api/me/settings
+Настройки обучения текущего пользователя:
+
+```json
+{
+  "daily_goal_minutes": 30,
+  "notifications": true,
+  "difficulty": "adaptive",
+  "language_variant": "US"
+}
+```
+
+### PATCH /api/me/settings
+Частичное обновление настроек обучения. Нужно передать хотя бы одно поле. Ответ `200` с актуальными настройками.
+
+| Поле | Допустимые значения |
+|---|---|
+| `daily_goal_minutes` | `15`, `30`, `60`, `90` |
+| `notifications` | `true` или `false` |
+| `difficulty` | `"adaptive"`, `"easy"`, `"hard"` |
+| `language_variant` | `"US"`, `"UK"` |
+
+### GET /api/me/preferences
+Цели изучения английского и недельная нагрузка:
+
+```json
+{
+  "goals": ["travel", "work"],
+  "weekly_goal_minutes": 30
+}
+```
+
+### PATCH /api/me/preferences
+Частичное обновление целей и недельной нагрузки. Нужно передать хотя бы одно поле. Повторы в `goals` убираются с сохранением порядка первого вхождения. Ответ `200` с актуальными предпочтениями.
+
+| Поле | Допустимые значения |
+|---|---|
+| `goals` | непустой список из `"travel"`, `"work"`, `"study"`, `"everyday"`, `"exams"`, `"culture"` |
+| `weekly_goal_minutes` | `15`, `30`, `60`, `90` |
+
+### Ошибки
+| Код | Когда |
+|---|---|
+| 400 `INVALID_JSON` | тело не JSON, неизвестное поле, лишние данные после объекта |
+| 401 `UNAUTHORIZED` | нет токена или учётная запись удалена |
+| 403 `ACCOUNT_BLOCKED` | аккаунт заблокирован |
+| 413 `REQUEST_TOO_LARGE` | тело больше 16 КиБ |
+| 422 `INVALID_INPUT` | пустое тело `PATCH` или недопустимое значение поля |
+| 500 `INTERNAL_ERROR` | внутренняя ошибка |
 
 ## Выбранные темы пользователя
 
