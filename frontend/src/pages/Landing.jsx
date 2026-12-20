@@ -28,7 +28,7 @@ export default function Landing() {
               Персональные уроки, реальные материалы и прогресс, который видно.
             </p>
             <div className="landing-actions">
-              <Link className="ui-btn ui-btn-primary" to={user ? '/program' : '/auth'}>
+              <Link className="ui-btn ui-btn-primary" to={user ? '/placement-test' : '/auth'}>
                 Начать обучение
               </Link>
               <Link className="ui-btn ui-btn-secondary" to="/program">
