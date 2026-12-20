@@ -18,8 +18,10 @@ LingoWay предоставляет HTTP API для изучения англи�
 | Что нужно сделать | Метод и путь после `/api` | Как работает |
 |---|---|---|
 | Зарегистрироваться или войти | `POST /auth/register`, `POST /auth/login` | Регистрация принимает имя, email и пароль, вход — email и пароль. Успешный ответ содержит `token` и `user`. |
-| Проверить свою учётную запись | `GET /me` | Возвращает ID пользователя и действующую роль. |
+| Проверить учётную запись и профиль | `GET /me`, `GET /me/profile` | Возвращают публичные поля пользователя (включая `level`), цели обучения и сводку предпочтений. |
+| Изменить настройки и цели обучения | `GET/PATCH /me/settings`, `GET/PATCH /me/preferences` | Сохраняют дневную и недельную цели, уведомления, сложность, вариант английского и выбранные цели в `user_profiles`. |
 | Пройти адаптивный Placement Test | `GET /placement-test/status`, `POST /placement-test/start`, `POST /placement-test/answer`, `POST /placement-test/finish` | Однократный адаптивный тест A1–C2 на основе стартового банка и закрытых заданий курса; сохраняет итоговый уровень CEFR в БД. |
+| Посмотреть прогресс по уровням и личный словарь | `GET /me/progress`, `GET /me/dictionary/summary`, `GET /me/dictionary/review-queue`, `GET/POST /me/dictionary/words`, `GET/PATCH/DELETE /me/dictionary/words/{id}`, `POST /me/dictionary/words/{id}/review`, `POST /me/dictionary/from-exercise` | Прогресс по переходам A1–C2 считается из слов личного словаря с учётом кривой забывания Эббингауза; словарь поддерживает карточки, статусы освоения и очередь повторения. |
 | Посмотреть темы и сохранить свой выбор | `GET /topics`, `GET /me/topics`, `PUT /me/topics` | Для сохранения отправьте `{"topic_ids":[1,3]}` со своими ID из справочника. Список из 1–5 различных тем целиком заменяет предыдущий. Порядок сохраняется. |
 | Найти материал в каталоге | `GET /catalog/materials`, `GET /catalog/materials/{id}` | Список поддерживает поиск, фильтры по теме, уровню и избранному. Отдельная карточка содержит текст или ссылку. |
 | Изменить избранное | `PUT /catalog/materials/{id}/favorite`, `DELETE /catalog/materials/{id}/favorite` | Добавляет или снимает отметку у текущего пользователя. Успешный ответ — 204. |
@@ -58,7 +60,7 @@ LingoWay предоставляет HTTP API для изучения англи�
 
 | Таблицы PostgreSQL | Связь и назначение |
 |---|---|
-| `users`, `topics`, `user_topics` | Учётные записи и справочник тем. В `user_topics` хранятся выбранные пользователем темы и их порядок. |
+| `users`, `user_profiles`, `user_dictionary_words`, `topics`, `user_topics` | Учётные записи, профиль обучения (настройки и цели), личный словарь с параметрами забывчивости для прогресса по уровням и справочник тем. В `user_topics` хранятся выбранные пользователем темы и их порядок. |
 | `catalog_materials`, `catalog_material_favorites` | Каталог готовых текстов и ссылок. Запись избранного связывает пользователя с карточкой каталога. |
 | `materials`, `modules`, `exercises` | Источники для генерации, наборы заданий и сами задания. Тема и сложность задаются на уровне модуля и передаются при чтении упражнений. |
 | `placement_questions`, `placement_sessions`, `placement_session_answers` | Стартовый банк вопросов A1–C2, однократные адаптивные сессии и ответы Placement Test. |
@@ -74,6 +76,8 @@ LingoWay предоставляет HTTP API для изучения англи�
 | Запуске и настройках | [main.go](../backend/cmd/main.go) открывает БД, вызывает миграцию, запускает HTTP и фоновые обработчики. [config](../backend/internal/config) читает настройки окружения. [database](../backend/internal/database) подключает PostgreSQL, обновляет схему и добавляет стартовые темы. |
 | Конкретном запросе | Найдите путь в [router.go](../backend/internal/httpapi/router.go) или в функциях регистрации, которые он вызывает. Обработчики в [httpapi](../backend/internal/httpapi) читают входные данные, вызывают сервис и формируют публичный ответ. |
 | Регистрации и правах | [Обработчики входа](../backend/internal/httpapi/auth.go) работают с паролем и учётной записью. [auth](../backend/internal/auth) подписывает и читает JWT. [middleware](../backend/internal/middleware) проверяет токен, блокировку и роль. |
+| Профиле и настройках пользователя | [profile](../backend/internal/profile) валидирует и сохраняет настройки и цели в `user_profiles`, [profile_handlers.go](../backend/internal/httpapi/profile_handlers.go) обслуживает `/api/me*`. |
+| Прогрессе и личном словаре | [progress](../backend/internal/progress) извлекает слова из заданий, считает кривую забывания и прогресс по уровням CEFR, [progress_handlers.go](../backend/internal/httpapi/progress_handlers.go) обслуживает `/api/me/progress` и `/api/me/dictionary/*`. |
 | Адаптивном Placement Test | [placement](../backend/internal/placement) реализует Rasch/IRT-подбор сложности, проверку ответов и финализацию; [placement_handlers.go](../backend/internal/httpapi/placement_handlers.go) обслуживает `/api/placement-test/*`. |
 | Каталоге и управлении | [catalog](../backend/internal/catalog) реализует поиск, избранное, выбранные темы и изменение карточек. [admin](../backend/internal/admin) управляет пользователями и справочником тем. |
 | Приёме текста и очереди | [materials](../backend/internal/materials) извлекает текст из файлов, проверяет вход, создаёт ресурсы, выдаёт работу фоновым обработчикам и сохраняет результат. |

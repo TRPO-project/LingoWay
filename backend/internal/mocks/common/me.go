@@ -3,6 +3,7 @@ package common
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"lingoway/internal/mocks"
 	"lingoway/internal/mocks/placement"
@@ -58,11 +59,16 @@ func patchMe(request *http.Request, body []byte, db *gorm.DB) []byte {
 	mocks.AddIfMissing(fields, "role", user.Role)
 	mocks.AddIfMissing(fields, "is_blocked", user.IsBlocked)
 	mocks.AddIfMissing(fields, "created_at", user.CreatedAt)
-	level := mockLevel
-	if placementLevel := placement.LevelForUser(userID); placementLevel != "" {
-		level = placementLevel
+	rawLevel, hasLevel := fields["level"]
+	if !hasLevel || strings.TrimSpace(string(rawLevel)) == "null" {
+		level := mockLevel
+		if placementLevel := placement.LevelForUser(userID); placementLevel != "" {
+			level = placementLevel
+		}
+		if encoded, err := json.Marshal(level); err == nil {
+			fields["level"] = encoded
+		}
 	}
-	mocks.AddIfMissing(fields, "level", level)
 	patched, err := json.Marshal(fields)
 	if err != nil {
 		return body

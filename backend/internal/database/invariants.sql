@@ -466,6 +466,10 @@ CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_modul
 
 -- migrate:statement
 
+-- Личный словарь пользователя (user_dictionary_words) для прогресса по уровням CEFR
+-- и кривой забывания. При удалении темы или задания ссылка обнуляется, чтобы не терять выученные слова.
+-- Профиль и уровень пользователя (users.level, user_profiles).
+-- Строка профиля удаляется каскадом вместе с пользователем.
 -- Таблицы адаптивного Placement Test (placement_questions, placement_sessions, placement_session_answers).
 -- Уникальность placement_sessions.user_id обеспечивает однократное прохождение теста.
 DO $$
@@ -474,47 +478,89 @@ DECLARE
 BEGIN
     FOR constraint_record IN
         SELECT * FROM (VALUES
-        (1, 'placement_sessions', 'placement_sessions_user_id_key',
-            $ddl$UNIQUE (user_id)$ddl$),
-        (2, 'placement_session_answers', 'placement_session_answers_session_id_step_key',
-            $ddl$UNIQUE (session_id, step)$ddl$),
-        (3, 'placement_questions', 'placement_questions_level_check',
+        (1, 'user_dictionary_words', 'user_dictionary_words_user_id_normalized_word_key',
+            $ddl$UNIQUE (user_id, normalized_word)$ddl$),
+        (2, 'user_dictionary_words', 'user_dictionary_words_word_check',
+            $ddl$CHECK (length(btrim(word)) >= 1 AND length(btrim(word)) <= 100)$ddl$),
+        (3, 'user_dictionary_words', 'user_dictionary_words_normalized_word_check',
+            $ddl$CHECK (length(btrim(normalized_word)) >= 1 AND normalized_word = lower(btrim(normalized_word)))$ddl$),
+        (4, 'user_dictionary_words', 'user_dictionary_words_translation_check',
+            $ddl$CHECK (translation IS NULL OR (length(btrim(translation)) >= 1 AND length(translation) <= 300))$ddl$),
+        (5, 'user_dictionary_words', 'user_dictionary_words_definition_check',
+            $ddl$CHECK (definition IS NULL OR (length(btrim(definition)) >= 1 AND length(definition) <= 500))$ddl$),
+        (6, 'user_dictionary_words', 'user_dictionary_words_example_sentence_check',
+            $ddl$CHECK (example_sentence IS NULL OR (length(btrim(example_sentence)) >= 1 AND length(example_sentence) <= 500))$ddl$),
+        (7, 'user_dictionary_words', 'user_dictionary_words_note_check',
+            $ddl$CHECK (note IS NULL OR (length(btrim(note)) >= 1 AND length(note) <= 500))$ddl$),
+        (8, 'user_dictionary_words', 'user_dictionary_words_level_check',
             $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
-        (4, 'placement_questions', 'placement_questions_type_check',
-            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text]))$ddl$),
-        (5, 'placement_questions', 'placement_questions_text_check',
-            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0)$ddl$),
-        (6, 'placement_questions', 'placement_questions_json_check',
-            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text)$ddl$),
-        (7, 'placement_sessions', 'placement_sessions_status_check',
-            $ddl$CHECK (status = ANY (ARRAY['in_progress'::text, 'completed'::text]))$ddl$),
-        (8, 'placement_sessions', 'placement_sessions_current_level_check',
-            $ddl$CHECK (current_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
-        (9, 'placement_sessions', 'placement_sessions_final_level_check',
-            $ddl$CHECK (final_level IS NULL OR final_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
-        (10, 'placement_sessions', 'placement_sessions_completion_check',
-            $ddl$CHECK ((status = 'completed'::text) = (final_level IS NOT NULL AND completed_at IS NOT NULL))$ddl$),
-        (11, 'placement_sessions', 'placement_sessions_counters_check',
-            $ddl$CHECK (total_questions BETWEEN 1 AND 30 AND answered_count >= 0 AND correct_count >= 0 AND correct_count <= answered_count)$ddl$),
-        (12, 'placement_sessions', 'placement_sessions_current_question_exclusive_check',
-            $ddl$CHECK (NOT (current_question_id IS NOT NULL AND current_course_exercise_id IS NOT NULL))$ddl$),
-        (13, 'placement_session_answers', 'placement_session_answers_step_check',
-            $ddl$CHECK (step > 0)$ddl$),
-        (14, 'placement_session_answers', 'placement_session_answers_level_check',
-            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
-        (15, 'placement_session_answers', 'placement_session_answers_response_check',
-            $ddl$CHECK (jsonb_typeof(response) = 'object'::text)$ddl$),
-        (16, 'placement_sessions', 'placement_sessions_user_id_fkey',
+        (9, 'user_dictionary_words', 'user_dictionary_words_counters_check',
+            $ddl$CHECK (repetitions >= 0 AND correct_count >= 0 AND wrong_count >= 0)$ddl$),
+        (10, 'user_dictionary_words', 'user_dictionary_words_stability_days_check',
+            $ddl$CHECK (stability_days > 0)$ddl$),
+        (11, 'user_dictionary_words', 'user_dictionary_words_user_id_fkey',
             $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
-        (17, 'placement_sessions', 'placement_sessions_current_question_id_fkey',
+        (12, 'user_dictionary_words', 'user_dictionary_words_topic_id_fkey',
+            $ddl$FOREIGN KEY (topic_id) REFERENCES public.topics(id) ON DELETE SET NULL$ddl$),
+        (13, 'user_dictionary_words', 'user_dictionary_words_source_exercise_id_fkey',
+            $ddl$FOREIGN KEY (source_exercise_id) REFERENCES public.exercises(id) ON DELETE SET NULL$ddl$),
+        (14, 'user_dictionary_words', 'user_dictionary_words_source_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (source_course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
+        (15, 'users', 'users_level_check',
+            $ddl$CHECK (level IS NULL OR level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (16, 'user_profiles', 'user_profiles_daily_goal_minutes_check',
+            $ddl$CHECK (daily_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
+        (17, 'user_profiles', 'user_profiles_weekly_goal_minutes_check',
+            $ddl$CHECK (weekly_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
+        (18, 'user_profiles', 'user_profiles_difficulty_check',
+            $ddl$CHECK (difficulty = ANY (ARRAY['adaptive'::text, 'easy'::text, 'hard'::text]))$ddl$),
+        (19, 'user_profiles', 'user_profiles_language_variant_check',
+            $ddl$CHECK (language_variant = ANY (ARRAY['US'::text, 'UK'::text]))$ddl$),
+        (20, 'user_profiles', 'user_profiles_goals_check',
+            $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
+        (21, 'user_profiles', 'user_profiles_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (22, 'placement_sessions', 'placement_sessions_user_id_key',
+            $ddl$UNIQUE (user_id)$ddl$),
+        (23, 'placement_session_answers', 'placement_session_answers_session_id_step_key',
+            $ddl$UNIQUE (session_id, step)$ddl$),
+        (24, 'placement_questions', 'placement_questions_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (25, 'placement_questions', 'placement_questions_type_check',
+            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text]))$ddl$),
+        (26, 'placement_questions', 'placement_questions_text_check',
+            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0)$ddl$),
+        (27, 'placement_questions', 'placement_questions_json_check',
+            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text)$ddl$),
+        (28, 'placement_sessions', 'placement_sessions_status_check',
+            $ddl$CHECK (status = ANY (ARRAY['in_progress'::text, 'completed'::text]))$ddl$),
+        (29, 'placement_sessions', 'placement_sessions_current_level_check',
+            $ddl$CHECK (current_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (30, 'placement_sessions', 'placement_sessions_final_level_check',
+            $ddl$CHECK (final_level IS NULL OR final_level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (31, 'placement_sessions', 'placement_sessions_completion_check',
+            $ddl$CHECK ((status = 'completed'::text) = (final_level IS NOT NULL AND completed_at IS NOT NULL))$ddl$),
+        (32, 'placement_sessions', 'placement_sessions_counters_check',
+            $ddl$CHECK (total_questions BETWEEN 1 AND 30 AND answered_count >= 0 AND correct_count >= 0 AND correct_count <= answered_count)$ddl$),
+        (33, 'placement_sessions', 'placement_sessions_current_question_exclusive_check',
+            $ddl$CHECK (NOT (current_question_id IS NOT NULL AND current_course_exercise_id IS NOT NULL))$ddl$),
+        (34, 'placement_session_answers', 'placement_session_answers_step_check',
+            $ddl$CHECK (step > 0)$ddl$),
+        (35, 'placement_session_answers', 'placement_session_answers_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (36, 'placement_session_answers', 'placement_session_answers_response_check',
+            $ddl$CHECK (jsonb_typeof(response) = 'object'::text)$ddl$),
+        (37, 'placement_sessions', 'placement_sessions_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (38, 'placement_sessions', 'placement_sessions_current_question_id_fkey',
             $ddl$FOREIGN KEY (current_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$),
-        (18, 'placement_sessions', 'placement_sessions_current_course_exercise_id_fkey',
+        (39, 'placement_sessions', 'placement_sessions_current_course_exercise_id_fkey',
             $ddl$FOREIGN KEY (current_course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
-        (19, 'placement_session_answers', 'placement_session_answers_session_id_fkey',
+        (40, 'placement_session_answers', 'placement_session_answers_session_id_fkey',
             $ddl$FOREIGN KEY (session_id) REFERENCES public.placement_sessions(id) ON DELETE CASCADE$ddl$),
-        (20, 'placement_session_answers', 'placement_session_answers_question_id_fkey',
+        (41, 'placement_session_answers', 'placement_session_answers_question_id_fkey',
             $ddl$FOREIGN KEY (placement_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$),
-        (21, 'placement_session_answers', 'placement_session_answers_course_exercise_id_fkey',
+        (42, 'placement_session_answers', 'placement_session_answers_course_exercise_id_fkey',
             $ddl$FOREIGN KEY (course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$)
         ) AS definitions(ordinal, table_name, constraint_name, definition)
         ORDER BY ordinal
@@ -541,3 +587,18 @@ CREATE INDEX IF NOT EXISTS placement_questions_level_active_idx ON public.placem
 
 -- Standalone index: placement_session_answers_session_idx
 CREATE INDEX IF NOT EXISTS placement_session_answers_session_idx ON public.placement_session_answers USING btree (session_id, step ASC);
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_level_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_level_idx ON public.user_dictionary_words USING btree (user_id, level, last_reviewed_at DESC);
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_reviewed_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_reviewed_idx ON public.user_dictionary_words USING btree (user_id, last_reviewed_at ASC);
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_topic_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_topic_idx ON public.user_dictionary_words USING btree (user_id, topic_id) WHERE (topic_id IS NOT NULL);
