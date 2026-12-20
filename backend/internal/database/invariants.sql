@@ -392,6 +392,23 @@ CREATE INDEX IF NOT EXISTS user_topics_topic_idx ON public.user_topics USING btr
 
 
 -- migrate:statement
+-- Открытые типы из заданий курса убраны: старое ограничение на 9 типов пересоздаётся
+-- ниже на 7 типов. Если в course_exercises остались comprehension_question или
+-- reasoning_question, повторное добавление упадёт: удалите такие задания заранее.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'public.course_exercises'::regclass
+          AND conname = 'course_exercises_type_check'
+          AND pg_get_constraintdef(oid) LIKE '%comprehension_question%'
+    ) THEN
+        ALTER TABLE public.course_exercises DROP CONSTRAINT course_exercises_type_check;
+    END IF;
+END
+$$;
+
+-- migrate:statement
 
 -- Таблицы курса (course_*). Длины текстов проверяет код (пакет course), здесь только
 -- допустимые значения и внешние ключи. Ключи на задания и темы без каскада: занятое
@@ -405,7 +422,7 @@ BEGIN
         (1, 'course_module_exercises', 'course_module_exercises_module_id_position_key',
             $ddl$UNIQUE (module_id, "position")$ddl$),
         (2, 'course_exercises', 'course_exercises_type_check',
-            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_matching_translation'::text, 'vocabulary_matching_definition'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text, 'grammar_word_order'::text, 'comprehension_question'::text, 'reasoning_question'::text]))$ddl$),
+            $ddl$CHECK (type = ANY (ARRAY['vocabulary_gap'::text, 'vocabulary_matching_translation'::text, 'vocabulary_matching_definition'::text, 'vocabulary_context_choice'::text, 'grammar_brackets'::text, 'grammar_tense'::text, 'grammar_word_order'::text]))$ddl$),
         (3, 'course_exercises', 'course_exercises_level_check',
             $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
         (4, 'course_exercises', 'course_exercises_text_check',
@@ -463,6 +480,64 @@ CREATE INDEX IF NOT EXISTS course_module_exercises_exercise_idx ON public.course
 
 -- Standalone index: course_module_topics_topic_idx
 CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_module_topics USING btree (topic_id);
+
+
+-- migrate:statement
+
+-- Программа пользователя и попытки по заданиям курса. Всё удаляется каскадом вместе
+-- с пользователем или модулем, поэтому модуль по-прежнему можно удалить всегда.
+-- Задание курса удалить нельзя, пока оно в модуле; попытки каскадом уходят вместе с ним.
+DO $$
+DECLARE
+    constraint_record record;
+BEGIN
+    FOR constraint_record IN
+        SELECT * FROM (VALUES
+        (1, 'user_programs', 'user_programs_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (2, 'user_programs', 'user_programs_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (3, 'user_program_modules', 'user_program_modules_position_check',
+            $ddl$CHECK ("position" > 0)$ddl$),
+        (4, 'user_program_modules', 'user_program_modules_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (5, 'user_program_modules', 'user_program_modules_module_id_fkey',
+            $ddl$FOREIGN KEY (module_id) REFERENCES public.course_modules(id) ON DELETE CASCADE$ddl$),
+        (6, 'user_program_modules', 'user_program_modules_user_id_position_key',
+            $ddl$UNIQUE (user_id, "position")$ddl$),
+        (7, 'course_exercise_attempts', 'course_exercise_attempts_response_check',
+            $ddl$CHECK (jsonb_typeof(response) = 'object'::text)$ddl$),
+        (8, 'course_exercise_attempts', 'course_exercise_attempts_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (9, 'course_exercise_attempts', 'course_exercise_attempts_module_id_fkey',
+            $ddl$FOREIGN KEY (module_id) REFERENCES public.course_modules(id) ON DELETE CASCADE$ddl$),
+        (10, 'course_exercise_attempts', 'course_exercise_attempts_exercise_id_fkey',
+            $ddl$FOREIGN KEY (exercise_id) REFERENCES public.course_exercises(id) ON DELETE CASCADE$ddl$)
+        ) AS definitions(ordinal, table_name, constraint_name, definition)
+        ORDER BY ordinal
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format('public.%I', constraint_record.table_name)::regclass
+              AND conname = constraint_record.constraint_name
+        ) THEN
+            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I %s',
+                constraint_record.table_name, constraint_record.constraint_name,
+                constraint_record.definition);
+        END IF;
+    END LOOP;
+END
+$$;
+
+-- migrate:statement
+
+-- Standalone index: course_exercise_attempts_user_module_idx
+CREATE INDEX IF NOT EXISTS course_exercise_attempts_user_module_idx ON public.course_exercise_attempts USING btree (user_id, module_id, exercise_id);
+
+-- migrate:statement
+
+-- Standalone index: user_program_modules_module_idx
+CREATE INDEX IF NOT EXISTS user_program_modules_module_idx ON public.user_program_modules USING btree (module_id);
 
 -- migrate:statement
 
