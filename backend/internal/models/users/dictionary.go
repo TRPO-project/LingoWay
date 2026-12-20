@@ -17,6 +17,8 @@ type UserDictionaryWord struct {
 	NormalizedWord         string           `gorm:"column:normalized_word;type:text;not null" json:"-"`
 	Translation            *string          `gorm:"column:translation;type:text" json:"translation"`
 	Definition             *string          `gorm:"column:definition;type:text" json:"definition"`
+	ExampleSentence        *string          `gorm:"column:example_sentence;type:text" json:"example_sentence"`
+	Note                   *string          `gorm:"column:note;type:text" json:"note"`
 	Level                  models.CEFRLevel `gorm:"column:level;type:text;not null" json:"level"`
 	TopicID                *int64           `gorm:"column:topic_id;type:bigint" json:"topic_id"`
 	SourceExerciseID       *int64           `gorm:"column:source_exercise_id;type:bigint" json:"source_exercise_id"`
