@@ -55,8 +55,11 @@
 - `POST /api/exercises/{id}/answers`, `GET /api/answers/{id}`: `lesson/`. Закрытые задания
   проверяются по фикстурам, открытые создают `pending` и затем сразу становятся `checked`
   с фиксированной оценкой. Ответы хранятся в памяти процесса.
-- `GET /api/placement-test/status`, `POST /api/placement-test/finish`: `placement/`.
-  Результат и уровень хранятся в памяти процесса и сбрасываются при перезапуске бэкенда.
+
+Маршруты `GET /api/placement-test/status` и `POST /api/placement-test/finish` (вместе с
+адаптивными `POST /api/placement-test/start` и `POST /api/placement-test/answer`) реализованы
+в реальном API (`backend/internal/httpapi/placement_handlers.go`), поэтому их моки
+автоматически пропускаются при регистрации.
 
 ## Мок-маршруты без контракта
 

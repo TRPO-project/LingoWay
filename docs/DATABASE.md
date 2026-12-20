@@ -7,7 +7,7 @@
 - [Шаблоны JSON Schema](exercise-templates.json), [девять примеров с ключами и ответами](exercise-examples.json).
 - [OpenAPI v0.2](be3/openapi.json).
 
-## 1. Четырнадцать таблиц
+## 1. Семнадцать таблиц
 
 | Таблица | Что хранит |
 |---|---|
@@ -25,6 +25,9 @@
 | `course_modules` | Модули курса: название и диапазон уровней (один уровень или два соседних) |
 | `course_module_topics` | Темы модуля (от 1 до 3) |
 | `course_module_exercises` | Состав модуля: какие задания и в каком порядке |
+| `placement_questions` | Встроенный банк вопросов адаптивного Placement Test (уровни A1–C2, сидируется при миграции) |
+| `placement_sessions` | Однократная сессия Placement Test пользователя: текущая оценка способности (`ability_score`), текущий вопрос и итоговый уровень CEFR |
+| `placement_session_answers` | История ответов по шагам адаптивной сессии Placement Test |
 
 Основные сущности имеют положительный числовой ID `bigint`. У избранного каталога вместо отдельного ID используется составной ключ `(user_id, material_id)`. UUID используется только для ключа повторного запроса и аренды фоновой работы.
 
@@ -256,7 +259,7 @@ S3-совместимое хранилище, включая выбранную 
 |---|---|
 | [`models`](../backend/internal/models) | Общие перечисления типов и состояний (`enums.go`), тип `JSON` (`json.go`) |
 | [`users`](../backend/internal/models/users) | `User`, `UserRole` — пользователь и его роль |
-| [`topics`](../backend/internal/models/topics) | `Topic`, `Module`, `Exercise` — темы, модули и задания |
+| [`topics`](../backend/internal/models/topics) | `Topic`, `Module`, `Exercise`, `CourseExercise`, `CourseModule`, `PlacementQuestion`, `PlacementSession`, `PlacementSessionAnswer` — темы, модули, курс и Placement Test |
 | [`llm`](../backend/internal/models/llm) | `Material`, `Answer`, `LLMRequest` — материалы, ответы и очередь LLM |
 
 Пакет `llm` описывает подготовку материала, проверку ответа и общую очередь запросов. Учебные модули и задания находятся в `topics`. Пакеты используют общие типы из `models`, а связи с пользователем — модель из `users`. Все три операции LLM по-прежнему используют одну очередь `llm_requests`. Разделение по папкам не меняет SQL-схему и API-контракты.
