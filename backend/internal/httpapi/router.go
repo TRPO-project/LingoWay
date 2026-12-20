@@ -63,6 +63,7 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 			registerAdminCatalogRoutes(admin, database)
 			registerAdminUserRoutes(admin, database)
 			registerAdminTopicRoutes(admin, database)
+			registerAdminCourseRoutes(admin, database)
 		}
 	}
 	var routerOptions RouterOptions
