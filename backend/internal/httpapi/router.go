@@ -43,14 +43,7 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	protected := api.Group("")
 	protected.Use(middleware.Auth(), middleware.ActiveUser(database))
 	{
-		protected.GET("/me", func(c *gin.Context) {
-			claims, _ := middleware.GetClaims(c)
-			c.JSON(http.StatusOK, gin.H{
-				"user_id": claims.UserID,
-				"role":    claims.Role,
-			})
-		})
-
+		registerProfileRoutes(protected, database)
 		registerCatalogRoutes(protected, database)
 		registerUserTopicRoutes(protected, database)
 
