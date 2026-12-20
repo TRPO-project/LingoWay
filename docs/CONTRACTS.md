@@ -302,8 +302,41 @@
 }
 ```
 
+### GET /api/me/dictionary/summary
+Сводка личного словаря по статусам освоения (`new`, `learning`, `mastered`, `needs_review`), уровням CEFR и средним показателям забывчивости:
+
+```json
+{
+  "total_words": 42,
+  "by_status": {
+    "new": 4,
+    "learning": 20,
+    "mastered": 12,
+    "needs_review": 6
+  },
+  "by_level": {
+    "A1": 15, "A2": 12, "B1": 10, "B2": 5, "C1": 0, "C2": 0
+  },
+  "due_for_review": 10,
+  "average_retention": 0.8123,
+  "average_forgetting_coefficient": 0.1877
+}
+```
+
+Правила вычисления поля `status` у каждой карточки слова:
+- `new` — слово ещё ни разу не отвечено верно (`correct_count = 0`);
+- `needs_review` — ранее выученное слово забылось (`retention < 0.5`) или на него дан неверный ответ (`repetitions = 0`);
+- `mastered` — не менее 3 последовательных верных повторений, `stability_days >= 12` и `retention >= 0.5`;
+- `learning` — слово активно учится (`repetitions >= 1`, `retention >= 0.5`, но ещё не достигло `mastered`).
+
+### GET /api/me/dictionary/review-queue
+Очередь слов на повторение, отсортированных по убыванию коэффициента забывчивости (`forgetting_coefficient`, затем по давности `last_reviewed_at`). Параметры: `level` (`A1` или `A1,A2`), `topic_id` (`1` или `1,3`), `limit` (1–50, по умолчанию 10). Ответ: `{"items": [...], "total_due": 10}`.
+
 ### GET /api/me/dictionary/words
-Постраничный список слов личного словаря. Параметры: `level` (`A1` или `A1,A2`), `needs_review` (`true` или `false`), `q` (поиск по слову, переводу и определению, до 100 символов), `limit` (1–100, по умолчанию 20), `offset`. При `needs_review=true` первыми идут слова, наиболее нуждающиеся в повторении.
+Постраничный список слов личного словаря. Параметры: `level` (`A1` или `A1,A2`), `status` (`new`, `learning`, `mastered`, `needs_review` — один или через запятую), `topic_id` (`1` или `1,3`), `needs_review` (`true` или `false`), `q` (поиск по слову, переводу, определению, примеру и заметке, до 100 символов), `limit` (1–100, по умолчанию 20), `offset`. При `needs_review=true` первыми идут слова, наиболее нуждающиеся в повторении.
+
+### GET /api/me/dictionary/words/{id}
+Карточка одного слова личного словаря. `404`, если слова нет или оно принадлежит другому пользователю.
 
 ### POST /api/me/dictionary/words
 Добавить новое слово (ответ `201`) или обновить существующее как повторение (ответ `200`).
@@ -313,13 +346,18 @@
   "word": "algorithm",
   "translation": "алгоритм",
   "definition": "a set of steps to solve a problem",
+  "example_sentence": "An algorithm breaks a problem into clear steps.",
+  "note": "часто встречается на собеседованиях",
   "level": "B1",
   "topic_id": 1,
   "is_correct": true
 }
 ```
 
-Поля `translation`, `definition`, `topic_id`, `is_correct` необязательны (`is_correct` по умолчанию `true`).
+Поля `translation`, `definition`, `example_sentence`, `note`, `topic_id`, `is_correct` необязательны (`is_correct` по умолчанию `true`).
+
+### PATCH /api/me/dictionary/words/{id}
+Частичное редактирование карточки слова (`translation`, `definition`, `example_sentence`, `note`, `level`, `topic_id`). Нужно передать хотя бы одно поле; передача `null` или пустой строки очищает соответствующее необязательное поле (`level` не может быть `null`). Статистика повторений и забывчивость не сбрасываются. Ответ `200` с обновлённой карточкой.
 
 ### POST /api/me/dictionary/from-exercise
 Извлечь целевые слова из задания модуля (`exercise_id`) или курса (`course_exercise_id`) и сохранить/обновить их в личном словаре. Извлекаются слова из `vocabulary_gap`, `vocabulary_context_choice`, `vocabulary_matching_translation`, `vocabulary_matching_definition` и поля `content.vocabulary` открытых вопросов; для чисто грамматических заданий возвращается пустой список.
