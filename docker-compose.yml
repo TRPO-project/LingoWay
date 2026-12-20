@@ -28,7 +28,9 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: production
     environment:
       API_PROXY_TARGET: http://backend:${PORT:-8080}
     ports:

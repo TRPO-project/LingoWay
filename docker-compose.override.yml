@@ -1,0 +1,14 @@
+# Режим разработки фронтенда: Vite dev server с hot reload.
+# Файл подключается автоматически при обычном `docker compose up`.
+# Production-сборка запускается без него: `docker compose -f docker-compose.yml up --build`.
+services:
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    ports: !override
+      - "127.0.0.1:5173:5173"

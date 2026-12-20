@@ -17,6 +17,7 @@ import (
 	"lingoway/internal/generation"
 	"lingoway/internal/httpapi"
 	"lingoway/internal/materials"
+	"lingoway/internal/mocks"
 )
 
 func main() {
@@ -85,11 +86,12 @@ func run() error {
 		workers.Wait()
 	}()
 
+	router := httpapi.NewRouter(db, httpapi.RouterOptions{
+		MaterialService: materialService, ModuleGenerationService: moduleGenerationService,
+	})
 	server := &http.Server{
-		Addr: ":" + cfg.Port,
-		Handler: httpapi.NewRouter(db, httpapi.RouterOptions{
-			MaterialService: materialService, ModuleGenerationService: moduleGenerationService,
-		}),
+		Addr:              ":" + cfg.Port,
+		Handler:           mocks.Wrap(router, db), // при выключенных моках вернёт router как есть
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,
