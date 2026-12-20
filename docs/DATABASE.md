@@ -13,6 +13,7 @@
 |---|---|
 | `users` | Учётная запись: email, хэш пароля, имя, роль, признак блокировки, уровень CEFR (`NULL` до Placement Test), дата создания |
 | `user_profiles` | Профиль обучения пользователя (1-к-1 с `users`): дневная и недельная цели, уведомления, сложность, вариант английского и выбранные цели обучения |
+| `user_dictionary_words` | Личный словарь пользователя: выученные слова из заданий, уровень CEFR, счётчики повторений и сила памяти (`stability_days`) для расчёта забывчивости и прогресса по уровням |
 | `topics` | Темы: IT, авиация, музыка и другие |
 | `user_topics` | Темы, выбранные пользователем, с приоритетом (`position` с 1, до 5 тем) |
 | `materials` | Исходный материал, автор, тема, текст или ссылка на файл в S3, извлечённый текст и CEFR |
@@ -256,7 +257,7 @@ S3-совместимое хранилище, включая выбранную 
 | Пакет | Содержимое |
 |---|---|
 | [`models`](../backend/internal/models) | Общие перечисления типов и состояний (`enums.go`), тип `JSON` (`json.go`) |
-| [`users`](../backend/internal/models/users) | `User`, `UserProfile`, `UserRole`, `LearningDifficulty`, `LanguageVariant`, `LearningGoal` — пользователь, роль и профиль обучения |
+| [`users`](../backend/internal/models/users) | `User`, `UserProfile`, `UserRole`, `LearningDifficulty`, `LanguageVariant`, `LearningGoal`, `UserDictionaryWord` — пользователь, роль, профиль обучения и личный словарь |
 | [`topics`](../backend/internal/models/topics) | `Topic`, `Module`, `Exercise` — темы, модули и задания |
 | [`llm`](../backend/internal/models/llm) | `Material`, `Answer`, `LLMRequest` — материалы, ответы и очередь LLM |
 

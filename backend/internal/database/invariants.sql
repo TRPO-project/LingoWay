@@ -466,6 +466,8 @@ CREATE INDEX IF NOT EXISTS course_module_topics_topic_idx ON public.course_modul
 
 -- migrate:statement
 
+-- Личный словарь пользователя (user_dictionary_words) для прогресса по уровням CEFR
+-- и кривой забывания. При удалении темы или задания ссылка обнуляется, чтобы не терять выученные слова.
 -- Профиль и уровень пользователя (users.level, user_profiles).
 -- Строка профиля удаляется каскадом вместе с пользователем.
 DO $$
@@ -474,19 +476,47 @@ DECLARE
 BEGIN
     FOR constraint_record IN
         SELECT * FROM (VALUES
-        (1, 'users', 'users_level_check',
+        (1, 'user_dictionary_words', 'user_dictionary_words_user_id_normalized_word_key',
+            $ddl$UNIQUE (user_id, normalized_word)$ddl$),
+        (2, 'user_dictionary_words', 'user_dictionary_words_word_check',
+            $ddl$CHECK (length(btrim(word)) >= 1 AND length(btrim(word)) <= 100)$ddl$),
+        (3, 'user_dictionary_words', 'user_dictionary_words_normalized_word_check',
+            $ddl$CHECK (length(btrim(normalized_word)) >= 1 AND normalized_word = lower(btrim(normalized_word)))$ddl$),
+        (4, 'user_dictionary_words', 'user_dictionary_words_translation_check',
+            $ddl$CHECK (translation IS NULL OR (length(btrim(translation)) >= 1 AND length(translation) <= 300))$ddl$),
+        (5, 'user_dictionary_words', 'user_dictionary_words_definition_check',
+            $ddl$CHECK (definition IS NULL OR (length(btrim(definition)) >= 1 AND length(definition) <= 500))$ddl$),
+        (6, 'user_dictionary_words', 'user_dictionary_words_example_sentence_check',
+            $ddl$CHECK (example_sentence IS NULL OR (length(btrim(example_sentence)) >= 1 AND length(example_sentence) <= 500))$ddl$),
+        (7, 'user_dictionary_words', 'user_dictionary_words_note_check',
+            $ddl$CHECK (note IS NULL OR (length(btrim(note)) >= 1 AND length(note) <= 500))$ddl$),
+        (8, 'user_dictionary_words', 'user_dictionary_words_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (9, 'user_dictionary_words', 'user_dictionary_words_counters_check',
+            $ddl$CHECK (repetitions >= 0 AND correct_count >= 0 AND wrong_count >= 0)$ddl$),
+        (10, 'user_dictionary_words', 'user_dictionary_words_stability_days_check',
+            $ddl$CHECK (stability_days > 0)$ddl$),
+        (11, 'user_dictionary_words', 'user_dictionary_words_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (12, 'user_dictionary_words', 'user_dictionary_words_topic_id_fkey',
+            $ddl$FOREIGN KEY (topic_id) REFERENCES public.topics(id) ON DELETE SET NULL$ddl$),
+        (13, 'user_dictionary_words', 'user_dictionary_words_source_exercise_id_fkey',
+            $ddl$FOREIGN KEY (source_exercise_id) REFERENCES public.exercises(id) ON DELETE SET NULL$ddl$),
+        (14, 'user_dictionary_words', 'user_dictionary_words_source_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (source_course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
+        (15, 'users', 'users_level_check',
             $ddl$CHECK (level IS NULL OR level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
-        (2, 'user_profiles', 'user_profiles_daily_goal_minutes_check',
+        (16, 'user_profiles', 'user_profiles_daily_goal_minutes_check',
             $ddl$CHECK (daily_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
-        (3, 'user_profiles', 'user_profiles_weekly_goal_minutes_check',
+        (17, 'user_profiles', 'user_profiles_weekly_goal_minutes_check',
             $ddl$CHECK (weekly_goal_minutes = ANY (ARRAY[15, 30, 60, 90]))$ddl$),
-        (4, 'user_profiles', 'user_profiles_difficulty_check',
+        (18, 'user_profiles', 'user_profiles_difficulty_check',
             $ddl$CHECK (difficulty = ANY (ARRAY['adaptive'::text, 'easy'::text, 'hard'::text]))$ddl$),
-        (5, 'user_profiles', 'user_profiles_language_variant_check',
+        (19, 'user_profiles', 'user_profiles_language_variant_check',
             $ddl$CHECK (language_variant = ANY (ARRAY['US'::text, 'UK'::text]))$ddl$),
-        (6, 'user_profiles', 'user_profiles_goals_check',
+        (20, 'user_profiles', 'user_profiles_goals_check',
             $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
-        (7, 'user_profiles', 'user_profiles_user_id_fkey',
+        (21, 'user_profiles', 'user_profiles_user_id_fkey',
             $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$)
         ) AS definitions(ordinal, table_name, constraint_name, definition)
         ORDER BY ordinal
@@ -503,3 +533,18 @@ BEGIN
     END LOOP;
 END
 $$;
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_level_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_level_idx ON public.user_dictionary_words USING btree (user_id, level, last_reviewed_at DESC);
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_reviewed_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_reviewed_idx ON public.user_dictionary_words USING btree (user_id, last_reviewed_at ASC);
+
+-- migrate:statement
+
+-- Standalone index: user_dictionary_words_user_topic_idx
+CREATE INDEX IF NOT EXISTS user_dictionary_words_user_topic_idx ON public.user_dictionary_words USING btree (user_id, topic_id) WHERE (topic_id IS NOT NULL);
