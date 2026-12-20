@@ -212,25 +212,35 @@ func SkillsFromExerciseTypes(exerciseTypes []models.ExerciseType) []string {
 
 // TodayActionsInput содержит данные для формирования списка «Сегодня / Следующие шаги».
 type TodayActionsInput struct {
-	ContinueLearning *ContinueLearning
-	DueWordsCount    int
-	MinutesToday     int
-	DailyGoalMinutes int
-	HasTopics        bool
+	ContinueLearning   *ContinueLearning
+	DailyTaskCompleted bool
+	DueWordsCount      int
+	MinutesToday       int
+	DailyGoalMinutes   int
+	HasTopics          bool
 }
 
 // BuildTodayActions собирает до 3 актуальных действий на основе текущего состояния ученика.
 func BuildTodayActions(input TodayActionsInput) []TodayAction {
 	actions := make([]TodayAction, 0, maxTodayActions)
 
-	if input.ContinueLearning != nil {
+	if !input.DailyTaskCompleted {
+		actions = append(actions, TodayAction{
+			ID:    "daily-task",
+			Kind:  "daily_task",
+			Title: "Пройти задание дня",
+			Href:  "/practice",
+		})
+	}
+
+	if input.ContinueLearning != nil && len(actions) < maxTodayActions {
 		actions = append(actions, TodayAction{
 			ID:    fmt.Sprintf("lesson-%d", input.ContinueLearning.LessonID),
 			Kind:  "lesson",
 			Title: fmt.Sprintf("Продолжить: %s", input.ContinueLearning.Title),
 			Href:  fmt.Sprintf("/lessons/%d", input.ContinueLearning.LessonID),
 		})
-	} else {
+	} else if input.ContinueLearning == nil && len(actions) < maxTodayActions {
 		actions = append(actions, TodayAction{
 			ID:    "program-start",
 			Kind:  "program",

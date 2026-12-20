@@ -76,12 +76,20 @@ func (s *Service) GetOverview(ctx context.Context, userID int64) (Overview, erro
 		return Overview{}, fmt.Errorf("count user topics: %w", err)
 	}
 
+	var completedDailyCount int64
+	if err := db.Model(&topics.DailyTask{}).
+		Where("user_id = ? AND task_date = ? AND status = ?", userID, dayStart, string(topics.DailyTaskCompleted)).
+		Count(&completedDailyCount).Error; err != nil {
+		return Overview{}, fmt.Errorf("check daily task completion: %w", err)
+	}
+
 	todayActions := BuildTodayActions(TodayActionsInput{
-		ContinueLearning: continueLearning,
-		DueWordsCount:    dueWords,
-		MinutesToday:     minutesToday,
-		DailyGoalMinutes: dailyGoal,
-		HasTopics:        topicCount > 0,
+		ContinueLearning:   continueLearning,
+		DailyTaskCompleted: completedDailyCount > 0,
+		DueWordsCount:      dueWords,
+		MinutesToday:       minutesToday,
+		DailyGoalMinutes:   dailyGoal,
+		HasTopics:          topicCount > 0,
 	})
 
 	return Overview{
@@ -122,7 +130,12 @@ func loadActivityTimestamps(db *gorm.DB, userID int64) ([]time.Time, error) {
 		SELECT pa.created_at AS ts
 		FROM public.placement_session_answers pa
 		JOIN public.placement_sessions ps ON ps.id = pa.session_id
-		WHERE ps.user_id = @user`,
+		WHERE ps.user_id = @user
+		UNION ALL
+		SELECT dti.answered_at AS ts
+		FROM public.daily_task_items dti
+		JOIN public.daily_tasks dt ON dt.id = dti.daily_task_id
+		WHERE dt.user_id = @user AND dti.answered_at IS NOT NULL`,
 		map[string]any{"user": userID},
 	).Scan(&rows).Error
 	if err != nil {

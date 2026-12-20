@@ -122,16 +122,17 @@ func TestSkillsFromExerciseTypes(t *testing.T) {
 
 func TestBuildTodayActions(t *testing.T) {
 	actions := BuildTodayActions(TodayActionsInput{
-		ContinueLearning: &ContinueLearning{LessonID: 12, Title: "Past Simple"},
-		DueWordsCount:    5,
-		MinutesToday:     10,
-		DailyGoalMinutes: 30,
-		HasTopics:        false,
+		ContinueLearning:   &ContinueLearning{LessonID: 12, Title: "Past Simple"},
+		DailyTaskCompleted: false,
+		DueWordsCount:      5,
+		MinutesToday:       10,
+		DailyGoalMinutes:   30,
+		HasTopics:          false,
 	})
 	if len(actions) != 3 {
 		t.Fatalf("len(actions) = %d, want 3: %+v", len(actions), actions)
 	}
-	if actions[0].Href != "/lessons/12" || actions[1].Title != "Повторить 5 слов" || actions[2].Title != "Ещё 20 мин до дневной цели" {
+	if actions[0].ID != "daily-task" || actions[1].Href != "/lessons/12" || actions[2].Title != "Повторить 5 слов" {
 		t.Fatalf("unexpected actions: %+v", actions)
 	}
 }
