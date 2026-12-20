@@ -1,0 +1,105 @@
+.daily-page {
+  padding: 28px 40px 64px;
+}
+.daily-back {
+  display: inline-block;
+  margin-bottom: 22px;
+  color: var(--ui-muted);
+  font-size: 14px;
+}
+.daily-back:hover { color: var(--ui-primary); }
+.daily-head { max-width: 760px; margin-bottom: 24px; }
+.daily-kicker {
+  margin: 0 0 8px;
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.daily-title {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.daily-lead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.daily-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.daily-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.daily-state {
+  max-width: 720px;
+  padding: 22px 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.daily-state--error {
+  border-color: #EDC8CD;
+  background: #FFF3F4;
+  color: #913440;
+}
+.daily-state p { margin: 0 0 16px; }
+.daily-state-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.daily-result {
+  max-width: 720px;
+  padding: 26px 28px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: 0 8px 26px rgba(20, 23, 31, 0.04);
+}
+.daily-result-kicker {
+  margin: 0 0 8px;
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.daily-result-title {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.daily-result-lead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.daily-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+@media (max-width: 760px) {
+  .daily-page { padding: 24px 16px 48px; }
+  .daily-title { font-size: 26px; }
+  .daily-result { padding: 20px; }
+}

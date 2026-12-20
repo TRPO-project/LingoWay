@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	sessionGapLimit         = 10 * time.Minute
-	sessionStartMinutes     = 2.0
-	weeklyStatusMarginPct   = 15
-	maxTodayActions         = 3
+	sessionGapLimit       = 10 * time.Minute
+	sessionStartMinutes   = 2.0
+	weeklyStatusMarginPct = 15
+	maxTodayActions       = 3
 )
 
 // Streak хранит текущую серию активных дней и признак активности сегодня (0 или 1).
@@ -229,7 +229,7 @@ func BuildTodayActions(input TodayActionsInput) []TodayAction {
 			ID:    "daily-task",
 			Kind:  "daily_task",
 			Title: "Пройти задание дня",
-			Href:  "/practice",
+			Href:  "/daily-task",
 		})
 	}
 

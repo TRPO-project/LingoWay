@@ -7,6 +7,7 @@ function emptyAnswer(exercise) {
   const format = exercise.content?.format;
   if (format === 'matching') return {};
   if (format === 'word_order') return [];
+  if (format === 'word_recall') return null;
   return '';
 }
 
@@ -18,6 +19,7 @@ function hasAnswer(exercise, value) {
   }
   if (format === 'word_order') return Array.isArray(value) && value.length >= 2;
   if (format === 'free_text') return typeof value === 'string' && value.trim().length > 0;
+  if (format === 'word_recall') return typeof value === 'boolean';
   return false;
 }
 
@@ -35,6 +37,7 @@ function buildResponse(exercise, value) {
   }
   if (format === 'word_order') return { format, token_ids: value };
   if (format === 'free_text') return { format, text: value };
+  if (format === 'word_recall') return { format, remembered: value };
   return { format };
 }
 
@@ -66,6 +69,7 @@ export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedba
   const displayTotal = progress?.total ?? total;
   const displayChecked = progress?.checked ?? checkedCount;
   const progressPercent = displayTotal ? Math.round((displayChecked / displayTotal) * 100) : 0;
+  const isRecall = exercise.content?.format === 'word_recall';
 
   function changeAnswer(value) {
     if (result) return;
@@ -131,7 +135,11 @@ export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedba
             className={'testplayer-feedback ' + (result.is_correct ? 'is-correct' : 'is-wrong')}
             role="status"
           >
-            <strong>{result.is_correct ? 'Верно' : 'Есть ошибка'}</strong>
+            <strong>
+              {isRecall
+                ? (result.is_correct ? 'Вы отметили, что помните слово' : 'Вы отметили, что не помните слово')
+                : (result.is_correct ? 'Верно' : 'Есть ошибка')}
+            </strong>
             {result.feedback && <span>{result.feedback}</span>}
           </div>
         )}

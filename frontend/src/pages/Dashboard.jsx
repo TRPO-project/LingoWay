@@ -1,13 +1,8 @@
 // Пользовательский дашборд.
 // API страницы:
-//   GET /api/me/dashboard - только мок; нет в OpenAPI и реальном API, вынесен в раздел
-//                           "Необходимо реализовать API" в docs/CONTRACTS.md.
+//   GET /api/me/dashboard - реальный API: агрегирует профиль, программу, словарь и активность.
 //   GET /api/me - реальный API, имя и уровень приходят в ответе.
-// Нет в OpenAPI и реальном API:
-//   GET /api/me/dashboard
-//   прогресс, streak, минуты, слова, текущий урок программы, рекомендации, аудирование и повторение слов.
-// Ссылки на конкретные мок-уроки убраны: карточки ведут в реальный /practice.
-// TODO(backend): заменить статичные значения дашборда настоящим прогрессом пользователя.
+// Ссылки today_actions приходят с backend; daily_task ведёт в /daily-task.
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -181,7 +176,7 @@ export default function Dashboard() {
                       )}
                       <Link
                         className="ui-btn ui-btn-primary dashboard-continue-button"
-                        to="/practice"
+                        to={`/lessons/${continueLearning.lesson_id}`}
                       >
                         Продолжить
                       </Link>

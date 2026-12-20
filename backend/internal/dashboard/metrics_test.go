@@ -132,7 +132,7 @@ func TestBuildTodayActions(t *testing.T) {
 	if len(actions) != 3 {
 		t.Fatalf("len(actions) = %d, want 3: %+v", len(actions), actions)
 	}
-	if actions[0].ID != "daily-task" || actions[1].Href != "/lessons/12" || actions[2].Title != "Повторить 5 слов" {
+	if actions[0].ID != "daily-task" || actions[0].Href != "/daily-task" || actions[1].Href != "/lessons/12" || actions[2].Title != "Повторить 5 слов" {
 		t.Fatalf("unexpected actions: %+v", actions)
 	}
 }
