@@ -1,0 +1,153 @@
+[
+  {
+    "id": 920101,
+    "title": "Travel vocabulary",
+    "topic_id": 3,
+    "topic_name": "Путешествия",
+    "difficulty": "A2",
+    "module_id": 900101,
+    "theory": [
+      "В поездке часто нужны одни и те же слова: паспорт, багаж, посадочный талон и задержка рейса.",
+      "Сначала разберите словарь, затем выполните четыре задания: пропуск слова, сопоставление перевода и определения, выбор по контексту."
+    ],
+    "vocabulary": [
+      {
+        "word": "passport",
+        "translation": "паспорт",
+        "example": "Please show your passport at the check-in desk."
+      },
+      {
+        "word": "luggage",
+        "translation": "багаж",
+        "example": "My luggage is too heavy to carry."
+      },
+      {
+        "word": "boarding pass",
+        "translation": "посадочный талон",
+        "example": "Keep your boarding pass ready at the gate."
+      },
+      {
+        "word": "delay",
+        "translation": "задержка",
+        "example": "The storm caused a long delay at the airport."
+      }
+    ]
+  },
+  {
+    "id": 920102,
+    "title": "Work grammar",
+    "topic_id": 4,
+    "topic_name": "Бизнес",
+    "difficulty": "B1",
+    "module_id": 900102,
+    "theory": [
+      "В рабочих сообщениях важно различать завершённое действие в прошлом, опыт к настоящему моменту и планы на будущее.",
+      "В заданиях выберите форму глагола, определите время и соберите предложение из слов."
+    ],
+    "vocabulary": [
+      {
+        "word": "report",
+        "translation": "отчёт",
+        "example": "She sent the report yesterday."
+      },
+      {
+        "word": "meeting",
+        "translation": "встреча",
+        "example": "We will finish the meeting at three."
+      },
+      {
+        "word": "deadline",
+        "translation": "срок",
+        "example": "The deadline is next Friday."
+      },
+      {
+        "word": "colleague",
+        "translation": "коллега",
+        "example": "My colleague helps me with the project."
+      },
+      {
+        "word": "project",
+        "translation": "проект",
+        "example": "We have worked on this project since 2024."
+      }
+    ]
+  },
+  {
+    "id": 920103,
+    "title": "IT reading",
+    "topic_id": 1,
+    "topic_name": "IT",
+    "difficulty": "B1",
+    "module_id": 900103,
+    "theory": [
+      "Алгоритм - это последовательность шагов для решения задачи. Функция - это блок кода, который выполняет действие.",
+      "В этом уроке два открытых вопроса. Прочитайте определение, ответьте своими словами и объясните, зачем нужны алгоритмы."
+    ],
+    "vocabulary": [
+      {
+        "word": "algorithm",
+        "translation": "алгоритм",
+        "example": "An algorithm is a set of steps to solve a problem."
+      },
+      {
+        "word": "function",
+        "translation": "функция",
+        "example": "A function is a block of code that does a task."
+      },
+      {
+        "word": "variable",
+        "translation": "переменная",
+        "example": "A variable is a value that can change."
+      },
+      {
+        "word": "database",
+        "translation": "база данных",
+        "example": "A database is a collection of organized data."
+      },
+      {
+        "word": "bug",
+        "translation": "ошибка в программе",
+        "example": "The developer fixed a bug in the code."
+      }
+    ]
+  },
+  {
+    "id": 920104,
+    "title": "test-testing-extra-word",
+    "topic_id": 1,
+    "topic_name": "IT",
+    "difficulty": "A2",
+    "module_id": 900104,
+    "theory": [
+      "В этом тесте пять заданий разных форматов. В задании на порядок слов есть лишние слова: apple и airport. Они не входят в правильное предложение.",
+      "Пройдите все вопросы: выбор, сопоставление, порядок слов и два открытых ответа."
+    ],
+    "vocabulary": [
+      {
+        "word": "algorithm",
+        "translation": "алгоритм",
+        "example": "An algorithm is a set of steps to solve a problem."
+      },
+      {
+        "word": "database",
+        "translation": "база данных",
+        "example": "A database is a collection of organized data."
+      },
+      {
+        "word": "variable",
+        "translation": "переменная",
+        "example": "A variable is a value that can change."
+      },
+      {
+        "word": "function",
+        "translation": "функция",
+        "example": "A function is a block of code that does a task."
+      },
+      {
+        "word": "code",
+        "translation": "код",
+        "example": "The developer fixed a bug in the code."
+      }
+    ]
+  }
+]
