@@ -2,12 +2,11 @@
 // API страницы:
 //   GET /api/me/dashboard - только мок; нет в OpenAPI и реальном API, вынесен в раздел
 //                           "Необходимо реализовать API" в docs/CONTRACTS.md.
-//   GET /api/me - реальный ответ содержит только user_id и role; имя и уровень добавляет мок.
+//   GET /api/me - реальный API, имя и уровень приходят в ответе.
 // Нет в OpenAPI и реальном API:
 //   GET /api/me/dashboard
-//   GET/PATCH /api/me/preferences - мок, вынесен в раздел "Необходимо реализовать API".
-//   GET /api/lessons, GET /api/lessons/{id} - моки, вынесены в тот же раздел.
 //   прогресс, streak, минуты, слова, текущий урок программы, рекомендации, аудирование и повторение слов.
+// Ссылки на конкретные мок-уроки убраны: карточки ведут в реальный /practice.
 // TODO(backend): заменить статичные значения дашборда настоящим прогрессом пользователя.
 
 import { useEffect, useState } from 'react';
@@ -182,7 +181,7 @@ export default function Dashboard() {
                       )}
                       <Link
                         className="ui-btn ui-btn-primary dashboard-continue-button"
-                        to={`/lessons/${continueLearning.lesson_id}`}
+                        to="/practice"
                       >
                         Продолжить
                       </Link>

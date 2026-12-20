@@ -1,10 +1,8 @@
 // Экран профиля пользователя.
 // API страницы:
-//   GET /api/me/profile - только мок; нет в OpenAPI и реальном API, вынесен в раздел
-//                         "Необходимо реализовать API" в docs/CONTRACTS.md.
-//   GET /api/me - имя, email и уровень приходят из AuthContext; реальный ответ
-//                 содержит только user_id и role, поля добавляет мок.
-// Нет в OpenAPI и реальном API:
+//   GET /api/me/profile - реальный API: учебные цели и сводка настроек.
+//   GET /api/me - имя, email и уровень приходят из AuthContext.
+// Нет в API:
 //   редактирование имени и аватара, отдельный профиль пользователя.
 
 import { useEffect, useState } from 'react';

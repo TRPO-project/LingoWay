@@ -1,17 +1,16 @@
 // Экран 04 Topics & Goals: цели и недельная нагрузка.
 // Эндпоинты страницы:
-//   GET   /api/me/preferences - мок; нет в OpenAPI и бэкенде, вынесен в
-//                               раздел "Необходимо реализовать API".
-//   PATCH /api/me/preferences - мок; нет в OpenAPI и бэкенде, вынесен в
-//                               раздел "Необходимо реализовать API".
-// Нет в API:
-//   справочник целей и вариантов недельной нагрузки - списки пока зашиты на фронте
+//   GET   /api/me/preferences - реальный API.
+//   PATCH /api/me/preferences - реальный API.
+//   POST  /api/me/program     - создаёт программу после сохранения целей.
+// Справочник целей и вариантов недельной нагрузки пока зашит на фронте.
 // Не используется на этом экране:
 //   GET /api/topics, GET/PUT /api/me/topics - реальные, но выбор тем в кадре 04 не нарисован
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getPreferences, savePreferences } from '../api/preferencesApi.js';
+import { generateProgram } from '../api/programApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 import './TopicsGoals.css';
@@ -110,10 +109,15 @@ export default function TopicsGoals() {
     const goals = GOALS.filter((goal) => selectedGoals.includes(goal.id)).map((goal) => goal.id);
     try {
       await savePreferences(token, { goals, weekly_goal_minutes: weeklyGoal });
+      await generateProgram(token);
       navigate('/program', { replace: true });
     } catch (requestError) {
       if (requestError?.status === 401 || (requestError?.status === 403 && requestError?.code === 'ACCOUNT_BLOCKED')) {
         signOut();
+        return;
+      }
+      if (requestError?.code === 'PLACEMENT_REQUIRED') {
+        navigate('/placement-test', { replace: true });
         return;
       }
       setError(requestError?.message || 'Не удалось сохранить настройки.');

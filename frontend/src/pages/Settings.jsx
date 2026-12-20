@@ -1,11 +1,9 @@
 // Экран настроек профиля.
 // API страницы:
-//   GET   /api/me/settings - только мок; нет в OpenAPI и реальном API.
-//   PATCH /api/me/settings - только мок; нет в OpenAPI и реальном API.
-//   GET /api/me - email для карточки «Аккаунт» приходит из AuthContext; реальный
-//                 ответ содержит только user_id и role, поля добавляет мок.
-// Маршруты вынесены в раздел "Необходимо реализовать API" в docs/CONTRACTS.md.
-// Нет в OpenAPI и реальном API:
+//   GET   /api/me/settings - реальный API.
+//   PATCH /api/me/settings - реальный API.
+//   GET /api/me - email для карточки «Аккаунт» приходит из AuthContext.
+// Нет в API:
 //   смена пароля, подключённые аккаунты и удаление аккаунта. Сейчас это заглушки.
 
 import { useEffect, useState } from 'react';

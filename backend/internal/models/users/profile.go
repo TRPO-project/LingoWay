@@ -13,7 +13,7 @@ type UserProfile struct {
 	UserID            int64              `gorm:"column:user_id;type:bigint;primaryKey;autoIncrement:false" json:"-"`
 	DailyGoalMinutes  int                `gorm:"column:daily_goal_minutes;type:integer;not null;default:30" json:"daily_goal_minutes"`
 	WeeklyGoalMinutes int                `gorm:"column:weekly_goal_minutes;type:integer;not null;default:30" json:"weekly_goal_minutes"`
-	Notifications     bool               `gorm:"column:notifications;type:boolean;not null;default:true" json:"notifications"`
+	Notifications     bool               `gorm:"column:notifications;type:boolean;not null" json:"notifications"`
 	Difficulty        LearningDifficulty `gorm:"column:difficulty;type:text;not null;default:adaptive" json:"difficulty"`
 	LanguageVariant   LanguageVariant    `gorm:"column:language_variant;type:text;not null;default:US" json:"language_variant"`
 	Goals             models.JSON        `gorm:"column:goals;type:jsonb;not null" json:"goals"`

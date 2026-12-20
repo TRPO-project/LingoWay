@@ -47,15 +47,33 @@ createRoot(document.getElementById('root')).render(
         />
         <Route
           path="/program"
-          element={<RequireAuth><Program /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <Program />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/practice"
-          element={<RequireAuth><Practice /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <Practice />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/lessons/:lessonId"
-          element={<RequireAuth><LessonPage /></RequireAuth>}
+          element={
+            <RequireAuth>
+              <RequirePlacement>
+                <LessonPage />
+              </RequirePlacement>
+            </RequireAuth>
+          }
         />
         <Route
           path="/materials"

@@ -6,6 +6,7 @@ import { useAuth } from './AuthContext.jsx';
 import './RequirePlacement.css';
 
 // Пускает в дашборд только после завершённого Placement Test.
+// API страницы: GET /api/placement-test/status - реальный маршрут.
 export default function RequirePlacement({ children }) {
   const { token, signOut } = useAuth();
   const location = useLocation();

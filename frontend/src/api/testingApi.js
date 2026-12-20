@@ -1,33 +1,18 @@
-import { ApiError, apiFetch, newIdempotencyKey } from './client.js';
+// Задания урока из программы пользователя.
+// API:
+//   GET  /api/lessons/{lesson_id}/exercises - список заданий урока.
+//   POST /api/lessons/{lesson_id}/exercises/{exercise_id}/answers - проверка ответа.
+// Реальный API проверяет ответ сразу и возвращает 201 в формате ответа из моков.
+import { ApiError, apiFetch } from './client.js';
 
 const pageSize = 100;
-const pollDelayMs = 700;
-const maxPollAttempts = 20;
 
-function delay(milliseconds, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, milliseconds);
-    function onAbort() {
-      clearTimeout(timer);
-      reject(signal.reason);
-    }
-    signal?.addEventListener('abort', onAbort, { once: true });
-  });
-}
-
-export async function getModuleExercises(moduleId, { token, signal } = {}) {
+export async function getLessonExercises(lessonId, { token, signal } = {}) {
   const exercises = [];
   let offset = 0;
   while (true) {
     const { payload } = await apiFetch(
-      `/api/modules/${moduleId}/exercises?limit=${pageSize}&offset=${offset}`,
+      `/api/lessons/${lessonId}/exercises?limit=${pageSize}&offset=${offset}`,
       { token, signal },
     );
     if (!payload || !Array.isArray(payload.items) || typeof payload.has_more !== 'boolean') {
@@ -42,40 +27,24 @@ export async function getModuleExercises(moduleId, { token, signal } = {}) {
   }
 }
 
-// Отправляет ответ и доводит открытый вопрос до checked через GET /api/answers/{id}.
-export async function submitAnswer(token, exerciseId, response, { signal } = {}) {
-  const { status, payload } = await apiFetch(`/api/exercises/${exerciseId}/answers`, {
-    token,
-    method: 'POST',
-    body: { response },
-    headers: { 'Idempotency-Key': newIdempotencyKey() },
-    signal,
-  });
-  let answer = status === 202 ? payload?.answer : payload;
-  if (!answer || typeof answer.status !== 'string') {
+export async function submitLessonAnswer(token, lessonId, exerciseId, response, { signal } = {}) {
+  const { payload } = await apiFetch(
+    `/api/lessons/${lessonId}/exercises/${exerciseId}/answers`,
+    {
+      token,
+      method: 'POST',
+      body: { response },
+      signal,
+    },
+  );
+  if (!payload || typeof payload.status !== 'string') {
     throw new ApiError('Сервер вернул неожиданный ответ на задание.');
   }
-
-  let attempts = 0;
-  while (answer.status === 'pending') {
-    attempts += 1;
-    if (attempts > maxPollAttempts) {
-      throw new ApiError('Проверка ответа занимает слишком долго. Попробуйте позже.');
-    }
-    await delay(pollDelayMs, signal);
-    const result = await apiFetch(`/api/answers/${answer.id}`, { token, signal });
-    answer = result.payload;
-    if (!answer || typeof answer.status !== 'string') {
-      throw new ApiError('Сервер вернул неожиданный результат проверки.');
-    }
+  if (payload.status === 'failed') {
+    throw new ApiError(payload.feedback || payload.error?.message || 'Не удалось проверить ответ.');
   }
-
-  if (answer.status === 'failed') {
-    const message = answer.feedback || answer.error?.message || 'Не удалось проверить ответ.';
-    throw new ApiError(message);
-  }
-  if (answer.status !== 'checked') {
+  if (payload.status !== 'checked') {
     throw new ApiError('Сервер не завершил проверку ответа.');
   }
-  return answer;
+  return payload;
 }

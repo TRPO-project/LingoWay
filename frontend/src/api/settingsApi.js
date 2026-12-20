@@ -1,5 +1,4 @@
-// Настройки обучения. Маршруты добавлены только в моки; они вынесены в раздел
-// "Необходимо реализовать API" в docs/CONTRACTS.md и отсутствуют в OpenAPI.
+// Настройки обучения. GET/PATCH /api/me/settings - реальные маршруты.
 import { ApiError, apiFetch } from './client.js';
 
 function validateSettings(payload) {

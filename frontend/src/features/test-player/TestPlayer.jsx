@@ -38,7 +38,7 @@ function buildResponse(exercise, value) {
   return { format };
 }
 
-export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedback = true }) {
+export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedback = true, progress = null }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState(() => exercises.map(emptyAnswer));
   const [results, setResults] = useState(() => exercises.map(() => null));
@@ -62,7 +62,10 @@ export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedba
   const checkedCount = results.filter(Boolean).length;
   const isLast = index === total - 1;
   const canSubmit = !checking && !result && hasAnswer(exercise, answer);
-  const progressPercent = total ? Math.round((checkedCount / total) * 100) : 0;
+  const displayCurrent = progress?.current ?? index + 1;
+  const displayTotal = progress?.total ?? total;
+  const displayChecked = progress?.checked ?? checkedCount;
+  const progressPercent = displayTotal ? Math.round((displayChecked / displayTotal) * 100) : 0;
 
   function changeAnswer(value) {
     if (result) return;
@@ -106,7 +109,7 @@ export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedba
     <div className="testplayer-layout">
       <section className="testplayer-card" aria-labelledby={questionId}>
         <p className="testplayer-meta">
-          {exerciseTypeLabel(exercise.type)} · Вопрос {index + 1} из {total}
+          {exerciseTypeLabel(exercise.type)} · Вопрос {displayCurrent} из {displayTotal}
         </p>
         <h2 ref={headingRef} tabIndex={-1} id={questionId} className="testplayer-question">
           {exercise.question_text}
@@ -154,11 +157,11 @@ export default function TestPlayer({ exercises, onSubmit, onFinish, revealFeedba
       <aside className="testplayer-side" aria-label="Прогресс по заданиям">
         <h2 className="testplayer-side-title">Ваш прогресс</h2>
         <p className="testplayer-side-label">Вопрос</p>
-        <strong className="testplayer-progress-count">{index + 1} / {total}</strong>
+        <strong className="testplayer-progress-count">{displayCurrent} / {displayTotal}</strong>
         <div className="testplayer-progress-track" aria-hidden="true">
           <div className="testplayer-progress-fill" style={{ width: progressPercent + '%' }} />
         </div>
-        <p className="testplayer-side-note">Проверено: {checkedCount} из {total}</p>
+        <p className="testplayer-side-note">Проверено: {displayChecked} из {displayTotal}</p>
         <p className="testplayer-side-note">Ответы проверяются через API.</p>
       </aside>
     </div>

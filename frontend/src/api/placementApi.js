@@ -1,8 +1,10 @@
-// Маршруты Placement Test описаны в контракте и пока отвечают только моки.
+// Адаптивный Placement Test.
+// API страницы:
+//   GET  /api/placement-test/status - пройден ли тест.
+//   POST /api/placement-test/start  - новая сессия или текущий неотвеченный вопрос.
+//   POST /api/placement-test/answer - ответ на текущий вопрос.
+//   POST /api/placement-test/finish - досрочное завершение активной сессии (UI её не вызывает).
 import { ApiError, apiFetch } from './client.js';
-
-// TODO(backend): получать ID модуля теста из API, когда появится программа обучения.
-export const PLACEMENT_MODULE_ID = 900001;
 
 export async function getPlacementStatus(token, { signal } = {}) {
   const { payload } = await apiFetch('/api/placement-test/status', { token, signal });
@@ -12,15 +14,31 @@ export async function getPlacementStatus(token, { signal } = {}) {
   return payload;
 }
 
-export async function finishPlacement(token, answerIds, { signal } = {}) {
-  const { payload } = await apiFetch('/api/placement-test/finish', {
-    token,
-    method: 'POST',
-    body: { answer_ids: answerIds },
-    signal,
-  });
+function validateStep(payload) {
   if (!payload || typeof payload.completed !== 'boolean') {
-    throw new ApiError('Сервер вернул неожиданный результат Placement Test.');
+    throw new ApiError('Сервер вернул неожиданное состояние Placement Test.');
+  }
+  if (!payload.completed && (!payload.question || typeof payload.question.id !== 'number')) {
+    throw new ApiError('Сервер не вернул следующий вопрос Placement Test.');
   }
   return payload;
+}
+
+export async function startPlacement(token, { signal } = {}) {
+  const { payload } = await apiFetch('/api/placement-test/start', {
+    token,
+    method: 'POST',
+    signal,
+  });
+  return validateStep(payload);
+}
+
+export async function answerPlacement(token, questionId, response, { signal } = {}) {
+  const { payload } = await apiFetch('/api/placement-test/answer', {
+    token,
+    method: 'POST',
+    body: { question_id: questionId, response },
+    signal,
+  });
+  return validateStep(payload);
 }

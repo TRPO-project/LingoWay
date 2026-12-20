@@ -1,5 +1,4 @@
-// Профиль. Маршрут добавлен только в моки; он вынесен в раздел
-// "Необходимо реализовать API" в docs/CONTRACTS.md и отсутствует в OpenAPI.
+// Профиль пользователя. GET /api/me/profile - реальный маршрут.
 import { ApiError, apiFetch } from './client.js';
 
 export async function getProfile(token, { signal } = {}) {
