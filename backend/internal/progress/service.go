@@ -587,12 +587,15 @@ func (s *Service) GetReviewQueue(ctx context.Context, userID int64, filter Revie
 		return ReviewQueueResult{Items: []WordView{}, TotalDue: 0}, nil
 	}
 
+	// GORM принимает вычисляемый порядок через clause.OrderBy. Сначала
+	// выбираем самые забытые слова, при равенстве — давно не повторявшиеся.
+	priority := gorm.Expr(`
+		CASE WHEN repetitions = 0 THEN 1.0
+		     ELSE 1.0 - EXP(-GREATEST(0.0, EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0) / stability_days)
+		END DESC, last_reviewed_at ASC, id ASC`, now)
 	var rows []users.UserDictionaryWord
 	err := base.Session(&gorm.Session{}).
-		Order(clause.Expr{
-			SQL:  "CASE WHEN repetitions = 0 THEN 1.0 ELSE 1.0 - EXP(-GREATEST(0.0, EXTRACT(EPOCH FROM (?::timestamptz - last_reviewed_at)) / 86400.0) / stability_days) END DESC, last_reviewed_at ASC, id ASC",
-			Vars: []any{now},
-		}).
+		Order(clause.OrderBy{Expression: priority}).
 		Limit(limit).
 		Find(&rows).Error
 	if err != nil {

@@ -146,6 +146,46 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+.testplayer-recall-hint {
+  margin: 0 0 14px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.testplayer-recall-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.testplayer-recall-button {
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.testplayer-recall-button:hover:not(:disabled) {
+  border-color: var(--ui-primary);
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+}
+.testplayer-recall-button.is-selected {
+  border-color: var(--ui-primary);
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+}
+.testplayer-recall-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
 .testplayer-text-label { display: block; }
 .testplayer-textarea {
   display: block;
@@ -240,4 +280,5 @@
   .testplayer-side { padding: 18px; }
   .testplayer-match-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .testplayer-question { font-size: 20px; }
+  .testplayer-recall-actions { grid-template-columns: minmax(0, 1fr); }
 }

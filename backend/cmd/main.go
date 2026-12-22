@@ -68,7 +68,7 @@ func run() error {
 	}
 
 	// Отсутствие ключей LLM не мешает запуску сервера: чтение существующих
-	// материалов и извлечение текста остаются доступны в общем режиме.
+	// материалов и извлечение текста доступны с обычными проверками доступа.
 	llmClient, err := generation.NewChatCompletionClient(cfg.LLM, nil)
 	if err != nil {
 		return fmt.Errorf("initialize LLM client: %w", err)

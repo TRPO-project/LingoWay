@@ -13,12 +13,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ModuleGenerationService ставит создание модуля в очередь и выдаёт упражнения
-// опубликованного модуля из материала. Проверка доступа к каталогу остаётся в сервисе.
+// ModuleGenerationService ставит генерацию в очередь, выдаёт задания готового
+// модуля и проверяет ответы. Сервис ограничивает чтение модулями из этого потока.
 type ModuleGenerationService interface {
 	CreateGeneratedModule(ctx context.Context, materialID int64, idempotencyKey string, input materials.CreateGeneratedModuleInput) (*materials.GeneratedModuleDetails, *llm.LLMRequest, error)
 	GetGeneratedModuleByID(ctx context.Context, moduleID int64) (*materials.GeneratedModuleDetails, error)
 	ListGeneratedModuleExercises(ctx context.Context, moduleID int64, limit, offset int) (*topics.Module, []topics.Exercise, error)
+	CheckGeneratedModuleAnswers(ctx context.Context, moduleID int64, answers []materials.ModuleAnswer) ([]materials.ExerciseReview, error)
 }
 
 type moduleGenerationHTTPHandler struct {
@@ -45,12 +46,7 @@ func (handler moduleGenerationHTTPHandler) createGeneratedModule(requestContext 
 	}
 	var input materials.CreateGeneratedModuleInput
 	if err := decodeJSONRequest(requestContext, maxCreateGeneratedModuleJSONBytes, &input); err != nil {
-		var bodySizeLimitError *http.MaxBytesError
-		if errors.As(err, &bodySizeLimitError) {
-			writeAPIError(requestContext, http.StatusRequestEntityTooLarge, "REQUEST_TOO_LARGE", "Тело запроса превышает допустимый размер.")
-		} else {
-			writeInvalidJSONError(requestContext, err)
-		}
+		writeModuleJSONError(requestContext, err)
 		return
 	}
 	module, llmRequest, err := handler.service.CreateGeneratedModule(requestContext.Request.Context(), materialID, idempotencyKey, input)
@@ -109,6 +105,49 @@ func (handler moduleGenerationHTTPHandler) listGeneratedModuleExercises(requestC
 	requestContext.JSON(http.StatusOK, gin.H{"items": items, "limit": limit, "offset": offset, "has_more": hasMore})
 }
 
+func (handler moduleGenerationHTTPHandler) checkGeneratedModuleAnswers(requestContext *gin.Context) {
+	if handler.service == nil {
+		writeModuleGenerationServiceError(requestContext, materials.ErrMaterialPreparationUnavailable)
+		return
+	}
+	moduleID, valid := parsePositiveResourceID(requestContext, "module_id")
+	if !valid {
+		return
+	}
+	var input struct {
+		Answers []materials.ModuleAnswer `json:"answers"`
+	}
+	// До 30 открытых ответов по 10 000 символов с учётом экранирования JSON.
+	const maxAttemptBytes = 4 << 20
+	if err := decodeJSONRequest(requestContext, maxAttemptBytes, &input); err != nil {
+		writeModuleJSONError(requestContext, err)
+		return
+	}
+	ctx := requestContext.Request.Context()
+	if key := requestContext.GetHeader("Idempotency-Key"); key != "" {
+		if !idempotencyKeyPattern.MatchString(key) {
+			writeAPIError(requestContext, http.StatusBadRequest, "INVALID_IDEMPOTENCY_KEY", "Укажите UUID в заголовке Idempotency-Key.")
+			return
+		}
+		ctx = materials.WithAttemptKey(ctx, key)
+	}
+	items, err := handler.service.CheckGeneratedModuleAnswers(ctx, moduleID, input.Answers)
+	if err != nil {
+		writeModuleGenerationServiceError(requestContext, err)
+		return
+	}
+	requestContext.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func writeModuleJSONError(requestContext *gin.Context, err error) {
+	var sizeError *http.MaxBytesError
+	if errors.As(err, &sizeError) {
+		writeAPIError(requestContext, http.StatusRequestEntityTooLarge, "REQUEST_TOO_LARGE", "Тело запроса превышает допустимый размер.")
+		return
+	}
+	writeInvalidJSONError(requestContext, err)
+}
+
 func parseExercisePage(requestContext *gin.Context) (limit, offset int, valid bool) {
 	limit = 20
 	if rawLimit, exists := requestContext.GetQuery("limit"); exists {
@@ -132,6 +171,8 @@ func parseExercisePage(requestContext *gin.Context) (limit, offset int, valid bo
 
 func writeModuleGenerationServiceError(requestContext *gin.Context, err error) {
 	switch {
+	case errors.Is(err, materials.ErrInvalidModuleAnswers):
+		writeAPIError(requestContext, http.StatusUnprocessableEntity, "INVALID_ANSWERS", "Проверьте номера заданий и формат ответов.")
 	case errors.Is(err, materials.ErrMaterialNotReady):
 		writeAPIError(requestContext, http.StatusConflict, "MATERIAL_NOT_READY", "Материал ещё не готов для создания модуля.")
 	case errors.Is(err, materials.ErrGeneratedModuleNotReady):

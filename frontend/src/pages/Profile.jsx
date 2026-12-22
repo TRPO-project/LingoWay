@@ -1,13 +1,14 @@
 // Экран профиля пользователя.
 // API страницы:
-//   GET /api/me/profile - только мок; нет в OpenAPI и реальном API, вынесен в раздел
-//                         "Необходимо реализовать API" в docs/CONTRACTS.md.
-//   GET /api/me - имя, email и уровень приходят из AuthContext; реальный ответ
-//                 содержит только user_id и role, поля добавляет мок.
-// Нет в OpenAPI и реальном API:
-//   редактирование имени и аватара, отдельный профиль пользователя.
+//   GET /api/me/profile - реальный API: учебные цели и сводка настроек.
+//   GET /api/me - имя, email и уровень приходят из AuthContext.
+//   GET /api/topics, GET и PUT /api/me/topics — выбор тем в ProfileTopics.
+// Нет в API:
+//   редактирование имени и аватара.
 
 import { useEffect, useState } from 'react';
+import { ProfileTopics } from '../features/catalog/Account.jsx';
+import { roles } from '../features/catalog/account.js';
 import { Link } from 'react-router-dom';
 import { getProfile } from '../api/profileApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -66,7 +67,7 @@ export default function Profile() {
   }, [token, signOut, attempt]);
 
   const name = user?.name || user?.email || 'Пользователь';
-  const level = user?.level || 'B2';
+  const level = profile?.user?.level || user?.level || 'Уровень ещё не определён';
   const preferences = profile?.preferences || {};
 
   return (
@@ -100,11 +101,12 @@ export default function Profile() {
                 <span className="profile-avatar" aria-hidden="true">{userInitial(user)}</span>
                 <div className="profile-identity">
                   <h1 className="profile-name" id="profile-name">{name}</h1>
-                  <p className="profile-meta">Английский · {level}</p>
+                  <p className="profile-meta">{roles[user.role]} · №{user.id} · {level}</p>
                 </div>
                 <Link className="ui-btn ui-btn-secondary profile-edit" to="/settings">
-                  Редактировать профиль
+                  Настройки
                 </Link>
+                <button className="ui-btn ui-btn-secondary" type="button" onClick={signOut}>Выйти</button>
               </section>
 
               <div className="profile-grid">
@@ -123,6 +125,7 @@ export default function Profile() {
                   ) : (
                     <p className="profile-empty">Цели пока не выбраны.</p>
                   )}
+                  <Link className="profile-goals-edit ui-btn ui-btn-secondary" to="/topics">Изменить цели</Link>
                 </section>
 
                 <section className="profile-card" aria-labelledby="profile-preferences-title">
@@ -153,6 +156,7 @@ export default function Profile() {
                   </div>
                 </section>
               </div>
+              <ProfileTopics />
             </>
           )}
         </main>

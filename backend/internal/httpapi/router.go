@@ -4,6 +4,7 @@ package httpapi
 import (
 	"net/http"
 
+	"lingoway/internal/materials"
 	"lingoway/internal/middleware"
 	"lingoway/internal/models/users"
 
@@ -14,14 +15,15 @@ import (
 // RouterOptions передаёт маршрутизатору зависимости обработчиков.
 // Проверка /api/health работает и без сервиса материалов.
 type RouterOptions struct {
-	// MaterialService выполняет операции в общем режиме без проверки владельца.
+	// MaterialService различает гостевой и личный режимы по контексту.
 	MaterialService MaterialPreparationService
-	// ModuleGenerationService создаёт модули из материалов и читает готовые упражнения.
+	// ModuleGenerationService создаёт модули из материалов, выдаёт упражнения и проверяет ответы.
 	ModuleGenerationService ModuleGenerationService
 }
 
-// NewRouter подключает авторизацию и общие маршруты работы с материалами и генерацией.
-// Без options доступны health и предварительное извлечение текста из файла.
+// NewRouter подключает маршруты авторизации, каталога, администрирования и генерации.
+// Без options обработчики чтения и генерации материалов возвращают HTTP 503.
+// Предварительное извлечение текста из файла выполняется без этих сервисов.
 func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	router := gin.Default()
 	// Не доверяем переданному клиентом X-Forwarded-For. При появлении обратного
@@ -49,6 +51,8 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 		registerPlacementRoutes(protected, database)
 		registerProgressRoutes(protected, database)
 		registerProgramRoutes(protected, database)
+		registerDashboardRoutes(protected, database)
+		registerDailyTaskRoutes(protected, database)
 
 		admin := protected.Group("/admin")
 		admin.Use(middleware.RequireRole(users.RoleAdmin))
@@ -69,11 +73,15 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	materialHandlers := materialHTTPHandler{materialPreparationService: routerOptions.MaterialService}
 	moduleHandlers := moduleGenerationHTTPHandler{service: routerOptions.ModuleGenerationService}
 	materialAPI := api.Group("")
-	// Проверка пользователя временно отключена, но ответы с текстами и состоянием
-	// обработки по-прежнему не должны сохраняться HTTP-клиентами и общими кэшами.
 	materialAPI.Use(func(requestContext *gin.Context) {
 		requestContext.Header("Cache-Control", "private, no-store")
 		requestContext.Next()
+	}, withCredentials(middleware.Auth()), withCredentials(middleware.ActiveUser(database)), func(c *gin.Context) {
+		if claims, ok := middleware.GetClaims(c); ok {
+			ctx := materials.WithUserID(c.Request.Context(), claims.UserID)
+			c.Request = c.Request.WithContext(ctx)
+		}
+		c.Next()
 	})
 	materialAPI.POST("/materials/extract", materialHandlers.previewUploadedMaterialText)
 	materialAPI.POST("/materials", materialHandlers.createTextMaterial)
@@ -82,6 +90,19 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	materialAPI.POST("/materials/:material_id/modules", moduleHandlers.createGeneratedModule)
 	materialAPI.GET("/modules/:module_id", moduleHandlers.getGeneratedModuleByID)
 	materialAPI.GET("/modules/:module_id/exercises", moduleHandlers.listGeneratedModuleExercises)
+	materialAPI.POST("/modules/:module_id/results", moduleHandlers.checkGeneratedModuleAnswers)
 
 	return router
+}
+
+// Гостевой режим включается только при отсутствии заголовка. Неверный или
+// просроченный токен не должен превращать личную загрузку в общедоступную.
+func withCredentials(check gin.HandlerFunc) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if len(c.Request.Header.Values("Authorization")) == 0 {
+			c.Next()
+			return
+		}
+		check(c)
+	}
 }

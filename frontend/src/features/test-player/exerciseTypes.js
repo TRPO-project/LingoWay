@@ -8,6 +8,7 @@ export const exerciseTypeLabels = new Map([
   ['grammar_word_order', 'Порядок слов'],
   ['comprehension_question', 'Вопрос по тексту'],
   ['reasoning_question', 'Обоснование ответа'],
+  ['word_recall', 'Вспомнить слово'],
 ]);
 
 export function exerciseTypeLabel(type) {

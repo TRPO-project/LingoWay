@@ -1,13 +1,13 @@
 // Экран программы обучения: юниты, статусы и переходы к урокам.
 // API страницы:
-//   GET /api/me/program - только мок; нет в OpenAPI и реальном API, вынесен в раздел
-//                         "Необходимо реализовать API" в docs/CONTRACTS.md.
-// Нет в OpenAPI и реальном API:
-//   программа обучения, юниты, прогресс по юнитам и список уроков внутри юнита.
+//   GET  /api/me/program - текущая программа пользователя.
+//   POST /api/me/program - создать программу или перегенерировать её.
+// Без завершённого Placement Test оба запроса вернут 409 PLACEMENT_REQUIRED.
+// В программу попадают только курсовые модули, созданные администратором.
 
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getProgram } from '../api/programApi.js';
+import { Link, useNavigate } from 'react-router-dom';
+import { generateProgram, getProgram } from '../api/programApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 import './Program.css';
@@ -15,21 +15,21 @@ import './Program.css';
 const statusLabels = {
   done: 'Пройдено',
   in_progress: 'В процессе',
-  locked: 'Закрыто',
+  locked: 'Далее',
 };
 
 const actionLabels = {
   done: 'Повторить',
   in_progress: 'Продолжить',
-  locked: 'Предпросмотр',
+  locked: 'Открыть',
 };
 
-function lessonWord(count) {
+function taskWord(count) {
   const mod10 = count % 10;
   const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'урок';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'урока';
-  return 'уроков';
+  if (mod10 === 1 && mod100 !== 11) return 'задание';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'задания';
+  return 'заданий';
 }
 
 function isAuthError(error) {
@@ -38,9 +38,12 @@ function isAuthError(error) {
 
 export default function Program() {
   const { token, signOut } = useAuth();
+  const navigate = useNavigate();
   const [program, setProgram] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export default function Program() {
     let active = true;
     setLoading(true);
     setError('');
+    setGenerateError('');
 
     getProgram(token, { signal: controller.signal })
       .then((payload) => {
@@ -61,6 +65,10 @@ export default function Program() {
           signOut();
           return;
         }
+        if (requestError?.code === 'PLACEMENT_REQUIRED') {
+          navigate('/placement-test', { replace: true });
+          return;
+        }
         setError(requestError?.message || 'Не удалось загрузить программу обучения.');
       })
       .finally(() => {
@@ -71,7 +79,29 @@ export default function Program() {
       active = false;
       controller.abort();
     };
-  }, [token, signOut, attempt]);
+  }, [token, signOut, navigate, attempt]);
+
+  async function createProgram() {
+    if (generating) return;
+    setGenerating(true);
+    setGenerateError('');
+    try {
+      const payload = await generateProgram(token);
+      setProgram(payload);
+    } catch (requestError) {
+      if (isAuthError(requestError)) {
+        signOut();
+        return;
+      }
+      if (requestError?.code === 'PLACEMENT_REQUIRED') {
+        navigate('/placement-test', { replace: true });
+        return;
+      }
+      setGenerateError(requestError?.message || 'Не удалось создать программу обучения.');
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   return (
     <div className="ui-page">
@@ -107,8 +137,49 @@ export default function Program() {
                 <span className="program-progress">{program.progress_percent}% пройдено</span>
               </header>
 
+              {generateError && (
+                <div className="program-state program-state--error" role="alert">
+                  <p>{generateError}</p>
+                </div>
+              )}
+
               {program.units.length === 0 ? (
-                <div className="program-state">В программе пока нет юнитов.</div>
+                program.generated_at ? (
+                  <div className="program-state">
+                    <p>Для вашего уровня пока нет готовых уроков. Вы можете создать упражнения по своему тексту.</p>
+                    <div className="program-state-actions">
+                      <button
+                        className="ui-btn ui-btn-primary"
+                        type="button"
+                        onClick={createProgram}
+                        disabled={generating}
+                      >
+                        {generating ? 'Обновляем программу...' : 'Обновить программу'}
+                      </button>
+                      <Link className="ui-btn ui-btn-primary" to="/generate">Создать упражнения</Link>
+                      <Link className="ui-btn ui-btn-secondary" to="/topics">
+                        Изменить цели
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="program-state">
+                    <p>Программа ещё не создана. Создайте её по выбранным целям обучения.</p>
+                    <div className="program-state-actions">
+                      <button
+                        className="ui-btn ui-btn-primary"
+                        type="button"
+                        onClick={createProgram}
+                        disabled={generating}
+                      >
+                        {generating ? 'Создаём программу...' : 'Создать программу'}
+                      </button>
+                      <Link className="ui-btn ui-btn-secondary" to="/topics">
+                        Изменить цели
+                      </Link>
+                    </div>
+                  </div>
+                )
               ) : (
                 <ol className="program-units">
                   {program.units.map((unit, index) => {
@@ -127,7 +198,7 @@ export default function Program() {
                           {position}. {unit.title}
                         </h2>
                         <span className="program-unit-meta">
-                          {unit.completed_lessons} / {unit.total_lessons} {lessonWord(unit.total_lessons)}
+                          {unit.completed_lessons} / {unit.total_lessons} {taskWord(unit.total_lessons)}
                         </span>
                         {unit.lesson_id ? (
                           <Link

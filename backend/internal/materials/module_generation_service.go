@@ -94,7 +94,7 @@ func (service *ModuleGenerationService) CreateGeneratedModule(ctx context.Contex
 	err = service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		var material llm.Material
 		// Готовность источника и владелец должны сохраняться до записи связанных строк.
-		if err := transaction.Clauses(clause.Locking{Strength: "SHARE"}).
+		if err := restrictOwner(transaction, "owner_user_id").Clauses(clause.Locking{Strength: "SHARE"}).
 			Select("id", "owner_user_id", "status").First(&material, materialID).Error; err != nil {
 			return mapDatabaseNotFoundError(err)
 		}
@@ -122,7 +122,7 @@ func (service *ModuleGenerationService) CreateGeneratedModule(ctx context.Contex
 		if err := validateMaterialTopicExists(transaction, &input.TopicID); err != nil {
 			return err
 		}
-		// В общем режиме владелец нужен для составных внешних ключей БД.
+		// Модуль наследует владельца материала. Эту связь дополнительно проверяет БД.
 		module.Module = topics.Module{
 			CreatedByUserID: &material.OwnerUserID, MaterialID: &material.ID,
 			TopicID: input.TopicID, Title: input.Title, Difficulty: input.Difficulty,
@@ -164,16 +164,28 @@ func loadGeneratedModuleReplay(transaction *gorm.DB, materialID int64, input Cre
 	return nil
 }
 
-// Обе ручки чтения показывают только модули, созданные через генерацию по материалу.
-func sharedGenerationRequests(db *gorm.DB) *gorm.DB {
+// Маршруты работают только с модулями, созданными через генерацию по материалу.
+func generationRequests(db *gorm.DB) *gorm.DB {
 	return db.Model(&llm.LLMRequest{}).
 		Where("module_id = modules.id AND operation = ? AND prompt_version IN ?", models.LLMGenerateModule,
 			[]string{generation.ExerciseGenerationPromptV1, generation.ExerciseGenerationPromptV2})
 }
 
-func sharedGeneratedModules(db *gorm.DB) *gorm.DB {
-	return db.Model(&topics.Module{}).Where("modules.material_id IS NOT NULL").
-		Where("EXISTS (?)", sharedGenerationRequests(db).Select("1"))
+func generatedModulesForRequester(db *gorm.DB) *gorm.DB {
+	return restrictOwner(db, "modules.created_by_user_id").Model(&topics.Module{}).Where("modules.material_id IS NOT NULL").
+		Where("EXISTS (?)", generationRequests(db).Select("1"))
+}
+
+// loadReadyGeneratedModule фиксирует строку готового модуля до конца транзакции.
+// Список упражнений и разбор используют одну проверку доступности и готовности.
+func loadReadyGeneratedModule(tx *gorm.DB, moduleID int64, module *topics.Module) error {
+	if err := generatedModulesForRequester(tx).Clauses(clause.Locking{Strength: "SHARE"}).First(module, moduleID).Error; err != nil {
+		return mapDatabaseNotFoundError(err)
+	}
+	if module.Status != models.ModuleReady {
+		return ErrGeneratedModuleNotReady
+	}
+	return nil
 }
 
 // GetGeneratedModuleByID читает состояние по адресу модуля, включая результат фоновой работы.
@@ -186,11 +198,11 @@ func (service *ModuleGenerationService) GetGeneratedModuleByID(ctx context.Conte
 	}
 	db := service.database.WithContext(ctx)
 	exerciseCount := db.Model(&topics.Exercise{}).Select("COUNT(*)").Where("module_id = modules.id")
-	failureCode := sharedGenerationRequests(db).Select("error_code").Where("status = ?", models.LLMFailed).
+	failureCode := generationRequests(db).Select("error_code").Where("status = ?", models.LLMFailed).
 		Order("id DESC").Limit(1)
 	var details GeneratedModuleDetails
 	// Один запрос читает статус и результат в одном состоянии БД, даже если воркер заканчивает работу.
-	err := sharedGeneratedModules(db).Select("modules.*, (?) AS exercise_count, (?) AS error_code", exerciseCount, failureCode).
+	err := generatedModulesForRequester(db).Select("modules.*, (?) AS exercise_count, (?) AS error_code", exerciseCount, failureCode).
 		Where("modules.id = ?", moduleID).Take(&details).Error
 	if err != nil {
 		return nil, mapDatabaseNotFoundError(err)
@@ -213,11 +225,8 @@ func (service *ModuleGenerationService) ListGeneratedModuleExercises(ctx context
 	var module topics.Module
 	exercises := make([]topics.Exercise, 0)
 	err := service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		if err := sharedGeneratedModules(transaction).Clauses(clause.Locking{Strength: "SHARE"}).First(&module, moduleID).Error; err != nil {
-			return mapDatabaseNotFoundError(err)
-		}
-		if module.Status != models.ModuleReady {
-			return ErrGeneratedModuleNotReady
+		if err := loadReadyGeneratedModule(transaction, moduleID, &module); err != nil {
+			return err
 		}
 		return transaction.Select("id", "module_id", "position", "type", "instruction", "question_text", "content").
 			Where("module_id = ?", module.ID).Order("position ASC").Limit(limit).Offset(offset).Find(&exercises).Error

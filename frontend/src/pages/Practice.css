@@ -20,6 +20,7 @@
   color: var(--ui-muted);
   font-size: 15px;
 }
+.practice-status p { margin: 0 0 16px; }
 .practice-error {
   max-width: 640px;
   margin-top: 28px;

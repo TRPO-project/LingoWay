@@ -5,7 +5,7 @@ import { exerciseGroups } from './exerciseTypes.js';
 const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const defaultTypes = [...exerciseGroups[0].types, ...exerciseGroups[2].types].map(([id]) => id);
 
-export default function ExerciseSettings({types, onTypes, count, setCount, difficulty, setDifficulty, topicId, setTopicId, disabled, busy, actionLabel}) {
+export default function ExerciseSettings({types, onTypes, count, setCount, difficulty, setDifficulty, topicId, setTopicId, topics, disabled, busy, actionLabel}) {
   const minCount = Math.max(2, types.length);
   function toggle(ids) {
     const allSelected = ids.every(id => types.includes(id));
@@ -52,9 +52,14 @@ export default function ExerciseSettings({types, onTypes, count, setCount, diffi
         </div>
         <details className="advanced">
           <summary><Icon name="chevron" size={15}/> Дополнительные параметры</summary>
-          <label className="label-line" htmlFor="topic-id">ID темы в базе</label>
-          <input id="topic-id" className="text-input" type="number" value={topicId} min="1" step="1" onChange={e => setTopicId(e.target.value)} />
-          <small>В новой базе тема 1 — IT. Для другой темы укажите её действующий номер.</small>
+          <label className="label-line" htmlFor="topic-id">{topics?.length ? 'Тема' : 'ID темы в базе'}</label>
+          {topics?.length ? <select id="topic-id" className="text-input" value={topicId} onChange={e => setTopicId(e.target.value)}>
+            {!topics.some(topic => String(topic.id) === topicId) && <option value={topicId}>Тема №{topicId}</option>}
+            {topics.map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+          </select> : <>
+            <input id="topic-id" className="text-input" type="number" value={topicId} min="1" step="1" onChange={e => setTopicId(e.target.value)} />
+            <small>В новой базе тема 1 — IT. Для другой темы укажите её действующий номер.</small>
+          </>}
           <div className="type-list" role="group" aria-label="Точные типы упражнений">
             {exerciseGroups.flatMap(group => group.types).map(([id,label]) => <label key={id}><input type="checkbox" checked={types.includes(id)} onChange={() => toggle([id])} />{label}</label>)}
           </div>

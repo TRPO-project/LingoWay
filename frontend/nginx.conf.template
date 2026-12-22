@@ -3,12 +3,13 @@ server {
     root /usr/share/nginx/html;
 
     location /api/ {
-        # Импорт принимает файл до 2 МиБ плюс поля multipart.
-        client_max_body_size 3m;
+        # Наибольший запрос API — до 4 МиБ с ответами на весь урок.
+        client_max_body_size 4m;
         proxy_pass ${API_PROXY_TARGET};
     }
 
     location / {
+        # Прямые переходы на /generate и /lesson обрабатывает React.
         try_files $uri $uri/ /index.html;
     }
 }

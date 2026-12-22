@@ -2,7 +2,7 @@
 // Эндпоинты страницы:
 //   POST /api/auth/login    - есть
 //   POST /api/auth/register - есть
-//   GET  /api/me            - есть, но отдаёт только user_id и role; полный профиль и level добавляет мок
+//   GET  /api/me            - профиль, роль и текущий уровень из базы данных
 // Нет в бэкенде:
 //   POST /api/auth/forgot-password - восстановление пароля; на странице заглушка NotImplemented
 //   POST /api/auth/verify-email    - подтверждение email

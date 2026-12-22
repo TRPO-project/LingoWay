@@ -1,10 +1,10 @@
 -- Дополнительные гарантии PostgreSQL для моделей GORM.
 -- Источник структуры и имён: docs/schema.sql (общая схема v0.2).
--- Файл выполняется ПОСЛЕ AutoMigrate всех семи таблиц, в транзакции вызывающего Go-кода.
+-- Файл выполняется после AutoMigrate внутри транзакции миграции.
 -- Сначала создаются составные UNIQUE, затем CHECK и FK, затем индексы и триггеры.
 -- Сохраняем точные имена bootstrap: повторный запуск не дублирует его ограничения.
 -- При изменении схемы синхронизируйте docs/schema.sql, модели и этот файл.
--- Уже существующие ограничения не заменяются: их изменение требует отдельной миграции.
+-- Изменение установленного ограничения требует явной миграции, как у answers_status_check.
 -- PK, NOT NULL и уникальность topics.slug обслуживает GORM; вычисляемый
 -- answers.is_correct создаёт Go-миграция. Здесь нет внешних BEGIN/COMMIT.
 -- SQL использует возможности PostgreSQL 16; PG18 NOT NULL constraints не экспортируются.
@@ -15,6 +15,14 @@ DO $$
 DECLARE
     constraint_record record;
 BEGIN
+    -- Старый CHECK разрешал только pending/checked/failed. Обновляем его
+    -- один раз, в той же транзакции, что и установка новых ограничений.
+    IF EXISTS (SELECT 1 FROM pg_constraint
+               WHERE conrelid = 'public.answers'::regclass
+                 AND conname = 'answers_status_check'
+                 AND pg_get_constraintdef(oid) NOT LIKE '%self_review%') THEN
+        ALTER TABLE public.answers DROP CONSTRAINT answers_status_check;
+    END IF;
     FOR constraint_record IN
         SELECT * FROM (VALUES
         (1, 'answers', 'answers_id_user_id_key',
@@ -40,7 +48,7 @@ BEGIN
         (11, 'answers', 'answers_score_check',
             $ddl$CHECK (score >= 0::numeric AND score <= 1::numeric)$ddl$),
         (12, 'answers', 'answers_status_check',
-            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'checked'::text, 'failed'::text]))$ddl$),
+            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'checked'::text, 'failed'::text, 'self_review'::text, 'skipped'::text]))$ddl$),
         (13, 'exercises', 'exercises_answer_key_check',
             $ddl$CHECK (jsonb_typeof(answer_key) = 'object'::text)$ddl$),
         (14, 'exercises', 'exercises_content_check',
@@ -259,7 +267,7 @@ BEGIN
             OR NEW.response IS DISTINCT FROM OLD.response OR NEW.request_key <> OLD.request_key THEN
             RAISE EXCEPTION 'submitted response is immutable; submit a new answer';
         END IF;
-        IF OLD.status = 'checked' AND NEW IS DISTINCT FROM OLD THEN
+        IF OLD.status IN ('checked', 'skipped', 'self_review') AND NEW IS DISTINCT FROM OLD THEN
             RAISE EXCEPTION 'checked answer is immutable';
         END IF;
         RETURN NEW;
@@ -330,6 +338,7 @@ BEGIN
             RAISE EXCEPTION 'only a teacher or admin can create a public module';
         END IF;
     END IF;
+    -- Публикация идёт после вставки упражнений и проверяет весь набор модуля.
     IF NEW.status = 'ready' THEN
         SELECT count(*) INTO exercise_count FROM public.exercises WHERE module_id = NEW.id;
         IF exercise_count < 2 THEN RAISE EXCEPTION 'module requires at least two exercises'; END IF;
@@ -595,7 +604,7 @@ BEGIN
             $ddl$CHECK (jsonb_typeof(goals) = 'array'::text AND jsonb_array_length(goals) > 0)$ddl$),
         (21, 'user_profiles', 'user_profiles_user_id_fkey',
             $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
-        (22, 'placement_sessions', 'placement_sessions_user_id_key',
+        (22, 'placement_sessions', 'uni_placement_sessions_user_id',
             $ddl$UNIQUE (user_id)$ddl$),
         (23, 'placement_session_answers', 'placement_session_answers_session_id_step_key',
             $ddl$UNIQUE (session_id, step)$ddl$),
@@ -677,3 +686,71 @@ CREATE INDEX IF NOT EXISTS user_dictionary_words_user_reviewed_idx ON public.use
 
 -- Standalone index: user_dictionary_words_user_topic_idx
 CREATE INDEX IF NOT EXISTS user_dictionary_words_user_topic_idx ON public.user_dictionary_words USING btree (user_id, topic_id) WHERE (topic_id IS NOT NULL);
+
+-- migrate:statement
+
+-- Задание дня (daily_tasks, daily_task_items). Один набор на пользователя в день.
+-- Ссылки на словарь, задания курса и банк вопросов обнуляются при удалении источника.
+DO $$
+DECLARE
+    constraint_record record;
+BEGIN
+    FOR constraint_record IN
+        SELECT * FROM (VALUES
+        (1, 'daily_tasks', 'daily_tasks_user_id_task_date_key',
+            $ddl$UNIQUE (user_id, task_date)$ddl$),
+        (2, 'daily_task_items', 'daily_task_items_daily_task_id_position_key',
+            $ddl$UNIQUE (daily_task_id, "position")$ddl$),
+        (3, 'daily_tasks', 'daily_tasks_status_check',
+            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'completed'::text]))$ddl$),
+        (4, 'daily_tasks', 'daily_tasks_counters_check',
+            $ddl$CHECK (total_items > 0 AND completed_items >= 0 AND completed_items <= total_items AND correct_items >= 0 AND correct_items <= completed_items)$ddl$),
+        (5, 'daily_tasks', 'daily_tasks_completion_check',
+            $ddl$CHECK ((status = 'completed'::text) = (completed_at IS NOT NULL AND completed_items = total_items))$ddl$),
+        (6, 'daily_task_items', 'daily_task_items_position_check',
+            $ddl$CHECK ("position" > 0)$ddl$),
+        (7, 'daily_task_items', 'daily_task_items_source_check',
+            $ddl$CHECK (source = ANY (ARRAY['dictionary_review'::text, 'course_exercise'::text, 'placement_bank'::text]))$ddl$),
+        (8, 'daily_task_items', 'daily_task_items_level_check',
+            $ddl$CHECK (level = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text]))$ddl$),
+        (9, 'daily_task_items', 'daily_task_items_text_check',
+            $ddl$CHECK (length(btrim(instruction)) > 0 AND length(btrim(question_text)) > 0)$ddl$),
+        (10, 'daily_task_items', 'daily_task_items_json_check',
+            $ddl$CHECK (jsonb_typeof(content) = 'object'::text AND jsonb_typeof(answer_key) = 'object'::text AND (response IS NULL OR jsonb_typeof(response) = 'object'::text))$ddl$),
+        (11, 'daily_task_items', 'daily_task_items_answered_check',
+            $ddl$CHECK ((answered_at IS NULL) = (is_correct IS NULL) AND (answered_at IS NULL) = (response IS NULL))$ddl$),
+        (12, 'daily_tasks', 'daily_tasks_user_id_fkey',
+            $ddl$FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE$ddl$),
+        (13, 'daily_task_items', 'daily_task_items_daily_task_id_fkey',
+            $ddl$FOREIGN KEY (daily_task_id) REFERENCES public.daily_tasks(id) ON DELETE CASCADE$ddl$),
+        (14, 'daily_task_items', 'daily_task_items_dictionary_word_id_fkey',
+            $ddl$FOREIGN KEY (dictionary_word_id) REFERENCES public.user_dictionary_words(id) ON DELETE SET NULL$ddl$),
+        (15, 'daily_task_items', 'daily_task_items_course_exercise_id_fkey',
+            $ddl$FOREIGN KEY (course_exercise_id) REFERENCES public.course_exercises(id) ON DELETE SET NULL$ddl$),
+        (16, 'daily_task_items', 'daily_task_items_placement_question_id_fkey',
+            $ddl$FOREIGN KEY (placement_question_id) REFERENCES public.placement_questions(id) ON DELETE SET NULL$ddl$)
+        ) AS definitions(ordinal, table_name, constraint_name, definition)
+        ORDER BY ordinal
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = format('public.%I', constraint_record.table_name)::regclass
+              AND conname = constraint_record.constraint_name
+        ) THEN
+            EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I %s',
+                constraint_record.table_name, constraint_record.constraint_name,
+                constraint_record.definition);
+        END IF;
+    END LOOP;
+END
+$$;
+
+-- migrate:statement
+
+-- Standalone index: daily_tasks_user_date_idx
+CREATE INDEX IF NOT EXISTS daily_tasks_user_date_idx ON public.daily_tasks USING btree (user_id, task_date DESC);
+
+-- migrate:statement
+
+-- Standalone index: daily_task_items_task_pos_idx
+CREATE INDEX IF NOT EXISTS daily_task_items_task_pos_idx ON public.daily_task_items USING btree (daily_task_id, "position" ASC);

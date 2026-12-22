@@ -1,0 +1,9 @@
+.level-progress { display: grid; gap: 12px; }
+.level-progress label {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: 12px;
+}
+.level-progress progress { display: block; width: 100%; }
+.level-progress span { text-align: right; font-variant-numeric: tabular-nums; }

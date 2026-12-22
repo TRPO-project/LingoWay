@@ -6,6 +6,7 @@ const navItems = [
   { to: '/practice', label: 'Практика' },
   { to: '/materials', label: 'Материалы' },
   { to: '/progress', label: 'Прогресс' },
+  { to: '/llm-testing', label: 'Генерация' },
 ];
 
 function userInitial(user) {
@@ -31,12 +32,12 @@ export default function SiteHeader() {
             {item.label}
           </NavLink>
         ))}
+        {user?.role === 'admin' && <NavLink className="ui-nav-link" to="/admin">Управление</NavLink>}
       </nav>
       <div className="ui-user">
         {user ? (
           <>
-            {/* TODO: показывать уровень из профиля, когда он будет приходить в данных пользователя. */}
-            <span className="ui-level">{user.level || 'B2'}</span>
+            {user.level && <span className="ui-level">{user.level}</span>}
             <Link className="ui-avatar" to="/profile" aria-label="Профиль">
               {userInitial(user)}
             </Link>

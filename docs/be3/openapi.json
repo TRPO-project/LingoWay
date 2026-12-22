@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "LingoWay — общая БД и API v0.2",
+    "title": "LingoWay — API материалов и упражнений v0.2",
     "version": "0.2.0",
-    "description": "Общая схема API v0.2. Признак x-implemented у каждой операции показывает её доступность. Модуль LLM принимает текст, предварительно извлекает его из TXT/MD/DOCX, определяет CEFR и генерирует упражнения. Материалы, сгенерированные по ним модули и упражнения доступны в общем режиме без JWT. Адрес созданного ресурса возвращается в Location. Все ID — положительные целые числа. Для повторной отправки POST используется UUID в Idempotency-Key. [Руководство модуля](../LLM_MATERIALS.md)."
+    "description": "Эта часть API охватывает подготовку материалов, генерацию и разбор упражнений, данные пользователя, темы и завершение входного теста. Для интеграции выбирайте операции с x-implemented=true. У остальных описан проект контракта. Полный обзор маршрутов есть в [руководстве по бэкенду](../BACKEND.md).\n\nНа маршрутах с необязательным JWT отсутствие заголовка Authorization включает общий гостевой режим. Любой гость может прочитать гостевой ресурс по ID. С заголовком `Authorization: Bearer <JWT>` доступны только данные владельца токена. Сохраняйте один режим и пользователя от создания материала до разбора. Пустой, неверный или просроченный токен даёт 401, заблокированная учётная запись — 403. Чужой и отсутствующий ресурсы дают одинаковый 404.\n\nСоздание материала и генерация модуля требуют UUID в Idempotency-Key. Оба запроса возвращают 202 и адрес в Location для последующего GET. При отправке результатов ключ необязателен. [Примеры работы с материалами](../LLM_MATERIALS.md)."
   },
   "servers": [
     {
@@ -15,12 +15,22 @@
       "bearerAuth": []
     }
   ],
+  "tags": [
+    {
+      "name": "Реализовано",
+      "description": "Эти операции зарегистрированы в основном HTTP-сервере."
+    },
+    {
+      "name": "В проекте",
+      "description": "Проектируемые контракты. В основном HTTP-сервере эти операции недоступны, даже если для них есть тестовые заглушки."
+    }
+  ],
   "paths": {
     "/api/me": {
       "get": {
         "operationId": "getMe",
         "summary": "Текущий пользователь",
-        "description": "Базовая учётная запись без прогресса и словаря.",
+        "description": "Возвращает данные активной учётной записи по JWT. Поля id и user_id совпадают. Если уровень CEFR ещё не задан, level равен null.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -40,31 +50,28 @@
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [],
-        "x-implemented": false
+        "x-implemented": true,
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/topics": {
       "get": {
         "operationId": "listTopics",
         "summary": "Темы модулей",
-        "description": "Каталог тем.",
+        "description": "Возвращает темы по возрастанию id. Для следующей страницы при has_more=true увеличьте offset на limit.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -114,14 +121,11 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [
@@ -145,7 +149,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": true,
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/modules": {
@@ -249,7 +256,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       },
       "post": {
         "operationId": "createModule",
@@ -301,14 +311,17 @@
           }
         },
         "parameters": [],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/modules/{module_id}": {
       "get": {
         "operationId": "getModule",
         "summary": "Прочитать сгенерированный по материалу модуль",
-        "description": "Общий режим без JWT. Возвращает модуль, созданный через POST /api/materials/{material_id}/modules. Поле material_id связывает его с исходным текстом. При generating повторите GET, при ready читайте упражнения, при failed может присутствовать безопасная ошибка. Все три состояния возвращаются с HTTP 200. Если модуль отсутствует или создан вне этого процесса генерации, сервер отвечает 404.",
+        "description": "Читает модуль из POST /api/materials/{material_id}/modules. При generating повторите GET, при ready читайте упражнения, при failed проверьте поле error. Эти три состояния дают HTTP 200. Сервер отвечает 404 для модулей вне этого процесса генерации, в том числе для обычных уроков курса, а также для чужих и отсутствующих модулей.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -330,6 +343,12 @@
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -354,7 +373,15 @@
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       },
       "patch": {
         "operationId": "editModule",
@@ -435,7 +462,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       },
       "delete": {
         "operationId": "deleteModule",
@@ -473,14 +503,17 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/modules/{module_id}/exercises": {
       "get": {
         "operationId": "listExercises",
         "summary": "Задания модуля",
-        "description": "Доступно без JWT для готового модуля из генерации по материалу. Вернёт 409, если модуль ещё не готов. Задания идут в порядке position. level и topic_id берутся из модуля. Вопросы на понимание и рассуждение содержат format=free_text и отрывок в content.context. Ключи, критерии оценки и объяснения остаются на сервере.",
+        "description": "Возвращает задания сгенерированного модуля в состоянии ready по порядку position. Поля level и topic_id берутся из модуля. Вопросы на понимание и рассуждение содержат format=free_text и отрывок в content.context. Правильные ответы, критерии самопроверки и объяснения доступны при отправке результатов.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -527,20 +560,30 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "503": {
-            "$ref": "#/components/responses/ServiceUnavailable"
+            "description": "MODULE_NOT_READY. Упражнения доступны только в состоянии ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
         "parameters": [
@@ -575,7 +618,15 @@
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       },
       "post": {
         "operationId": "createExercise",
@@ -638,7 +689,262 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
+      }
+    },
+    "/api/modules/{module_id}/results": {
+      "post": {
+        "operationId": "reviewModuleAnswers",
+        "summary": "Получить результаты урока",
+        "description": "Проверяет все задания готового сгенерированного модуля. В массиве answers передайте каждый exercise_id не более одного раза. Отсутствие задания в массиве или пустой ответ означает пропуск. Закрытые ответы получают статус correct или incorrect, пропуски — skipped. Открытые ответы получают self_review и критерии для самопроверки.\n\nГость получает только разбор. С JWT сервер сохраняет попытку в answers, включая пропуски, и обновляет словарь по подходящим проверенным заданиям в той же транзакции. Без ключа каждая авторизованная отправка создаёт новую попытку. С тем же Idempotency-Key и теми же ответами сервер возвращает разбор без повторной записи и изменения словаря. Ответы сопоставляются по exercise_id.",
+        "parameters": [
+          {
+            "name": "module_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID одной попытки пользователя. Повторите ключ при сетевом сбое. Для другой попытки создайте новый UUID. В гостевом режиме сервер проверяет только формат ключа."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "answers"
+                ],
+                "properties": {
+                  "answers": {
+                    "type": "array",
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "exercise_id"
+                      ],
+                      "properties": {
+                        "exercise_id": {
+                          "type": "integer",
+                          "format": "int64",
+                          "minimum": 1
+                        },
+                        "choice_id": {
+                          "type": "string"
+                        },
+                        "pairs": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Pair"
+                          }
+                        },
+                        "token_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "uniqueItems": true
+                        },
+                        "text": {
+                          "type": "string",
+                          "maxLength": 10000
+                        }
+                      },
+                      "description": "Укажите exercise_id и одно поле ответа для данного формата. Один exercise_id без ответа означает пропуск.",
+                      "maxProperties": 2,
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "examples": {
+                "mixed": {
+                  "summary": "Выбор ответа, пропуск и самопроверка",
+                  "value": {
+                    "answers": [
+                      {
+                        "exercise_id": 1,
+                        "choice_id": "c1"
+                      },
+                      {
+                        "exercise_id": 2
+                      },
+                      {
+                        "exercise_id": 8,
+                        "text": "An algorithm is a set of steps to solve a problem."
+                      }
+                    ]
+                  }
+                },
+                "skip": {
+                  "summary": "Пропустить все упражнения",
+                  "value": {
+                    "answers": []
+                  }
+                }
+              }
+            }
+          },
+          "description": "Обязательное поле answers содержит массив. Пустой массив означает пропуск всех упражнений. Допустимый размер тела до 4 МиБ."
+        },
+        "responses": {
+          "200": {
+            "description": "Разбор всех заданий в порядке position.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "exercise_id",
+                          "status",
+                          "answer_key",
+                          "explanation"
+                        ],
+                        "properties": {
+                          "exercise_id": {
+                            "type": "integer",
+                            "format": "int64",
+                            "minimum": 1
+                          },
+                          "status": {
+                            "enum": [
+                              "correct",
+                              "incorrect",
+                              "skipped",
+                              "self_review"
+                            ]
+                          },
+                          "answer_key": {
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/ChoiceKey"
+                              },
+                              {
+                                "$ref": "#/components/schemas/MatchingKey"
+                              },
+                              {
+                                "$ref": "#/components/schemas/WordOrderKey"
+                              },
+                              {
+                                "$ref": "#/components/schemas/FreeTextKey"
+                              }
+                            ]
+                          },
+                          "explanation": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON для неверного тела или INVALID_IDEMPOTENCY_KEY для ключа неверного формата.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "MODULE_NOT_READY для неготового модуля или IDEMPOTENCY_CONFLICT при повторе ключа пользователя с другим модулем либо другими ответами.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "REQUEST_TOO_LARGE. Тело запроса больше 4 МиБ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "INVALID_ANSWERS. Отсутствует массив answers, указаны чужие, неизвестные или повторяющиеся exercise_id либо формат ответа не соответствует упражнению.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "x-implemented": true,
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/modules/{module_id}/publish": {
@@ -693,7 +999,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/exercises/{exercise_id}": {
@@ -748,14 +1057,17 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/exercises/{exercise_id}/answers": {
       "post": {
         "operationId": "submitAnswer",
         "summary": "Ответить на задание",
-        "description": "Формат должен соответствовать упражнению; ссылки ID и полнота проверяются сервером. Закрытые задания проверяются сразу (201). Открытые создают immutable answer+check_answer LLM-запрос (202). Проверенный ответ содержит feedback, но не полный ключ/рубрику. Новая попытка ответа — новый Idempotency-Key. Старый ключ и тот же вход возвращают ту же запись, другой вход — 409 IDEMPOTENCY_CONFLICT.",
+        "description": "В основном сервере операция ещё не реализована. Для тестов есть заглушка в internal/mocks/lesson. Готовые сгенерированные уроки используют POST /api/modules/{module_id}/results.\n\nПо проекту формат ответа должен соответствовать упражнению. Сервер проверяет закрытый ответ сразу (201), а для открытого создаёт запись ответа и запрос check_answer (202). Ученик получает feedback без полного ключа и критериев оценки. У каждой попытки свой Idempotency-Key. Повтор с прежним ключом и тем же вводом вернёт исходную запись, с другим вводом — 409 IDEMPOTENCY_CONFLICT.",
         "responses": {
           "201": {
             "description": "Успех.",
@@ -834,14 +1146,17 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/answers/{answer_id}": {
       "get": {
         "operationId": "getAnswer",
         "summary": "Результат ответа",
-        "description": "Только собственный ответ. score/is_correct/feedback доступны в checked; pending/failed не содержат частичных оценок. Это исходный ответ, а не агрегированный прогресс.",
+        "description": "В основном сервере операция ещё не реализована. Для тестов есть заглушка в internal/mocks/lesson. Готовые сгенерированные уроки используют POST /api/modules/{module_id}/results.\n\nПо проекту пользователю доступен только собственный ответ. Поля score, is_correct и feedback заполняются после перехода в статус checked. При pending и failed они равны null.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -889,7 +1204,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/materials": {
@@ -977,12 +1295,15 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       },
       "post": {
         "operationId": "createMaterial",
         "summary": "Принять текст для подготовки",
-        "description": "Принимает kind=text, до 20 000 символов после нормализации. Общий режим без JWT. Создаёт материал pending и фоновую работу одной транзакцией. ID материала назначает сервер. Для новой операции нужен UUID в Idempotency-Key. Повтор с тем же нормализованным вводом возвращает тот же Location, с другим вводом — 409. Когда провайдер не настроен, новый запуск возвращает 503, ранее созданный материал можно получить повтором. [Руководство модуля](../LLM_MATERIALS.md).",
+        "description": "Принимает kind=text и до 20 000 символов после нормализации. Без JWT текст станет доступен другим гостям по ID. С JWT владельцем станет текущий пользователь. Сервер создаёт материал в состоянии pending и задание очереди одной транзакцией. Повтор с тем же ключом и нормализованным вводом возвращает тот же Location. При отсутствии настроенного провайдера новый запуск возвращает 503, повтор доступен.",
         "responses": {
           "202": {
             "description": "Сервер принял запрос. Читайте состояние материала методом GET по адресу из Location.",
@@ -1014,26 +1335,39 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
-            "$ref": "#/components/responses/NotFound"
+            "description": "NOT_FOUND. Указанная тема отсутствует.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "503": {
-            "$ref": "#/components/responses/ServiceUnavailable"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
         "requestBody": {
@@ -1048,18 +1382,19 @@
         },
         "parameters": [
           {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Общий UUID на логическое создание материала, без привязки к пользователю и без TTL. Повтор того же нормализованного ввода возвращает ту же пару материала и запроса; другое содержимое с тем же ключом даёт 409."
+            "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/materials/upload": {
@@ -1117,14 +1452,17 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/materials/{material_id}": {
       "get": {
         "operationId": "getMaterial",
         "summary": "Прочитать материал по ID",
-        "description": "Общий режим без JWT. По Location из POST возвращает материал и его текущее состояние. При pending повторите GET, при ready доступны level и extracted_text, при failed может присутствовать безопасная ошибка. Все три состояния возвращаются с HTTP 200. Если материал отсутствует, сервер отвечает 404.",
+        "description": "Выполните GET по адресу из Location в том же режиме доступа. При pending повторите запрос, при ready доступны level и extracted_text, при failed сервер возвращает причину ошибки. Эти три состояния дают HTTP 200. Гостевой текст доступен всем гостям, личный — владельцу JWT.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -1147,20 +1485,20 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [
@@ -1176,7 +1514,15 @@
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       },
       "delete": {
         "operationId": "deleteMaterial",
@@ -1214,7 +1560,10 @@
             }
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/materials/{material_id}/process": {
@@ -1272,14 +1621,17 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/materials/{material_id}/modules": {
       "post": {
         "operationId": "generateModule",
         "summary": "Сгенерировать модуль",
-        "description": "По готовому материалу создаёт модуль и фоновую работу одной транзакцией. Общий режим без JWT. Клиент получает адрес модуля в Location и читает его до ready или failed. Повтор с тем же ключом и вводом возвращает прежний модуль. Выберите 2–30 упражнений и от одного до девяти уникальных типов. Количество упражнений должно покрывать все выбранные типы. Остаток при равномерном распределении достаётся первым типам в порядке запроса. Весь набор сохраняется после проверки.",
+        "description": "Для материала в состоянии ready создаёт модуль и задание очереди одной транзакцией. Модуль наследует владельца материала. Сохраняйте тот же JWT или гостевой режим при чтении модуля по адресу из Location. Выберите 2–30 упражнений и от 1 до 9 уникальных типов. Упражнений должно хватать на все выбранные типы. Остаток при равномерном распределении достаётся первым типам в порядке запроса. Повтор с тем же ключом и теми же параметрами, включая порядок типов, возвращает прежний модуль.",
         "responses": {
           "202": {
             "description": "Сервер принял запрос. Читайте состояние модуля методом GET по адресу из Location.",
@@ -1311,11 +1663,24 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "$ref": "#/components/responses/Conflict"
+            "description": "MATERIAL_NOT_READY для неподготовленного материала или IDEMPOTENCY_CONFLICT при повторе ключа с другими параметрами.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "413": {
             "description": "Тело запроса больше 8 КиБ.",
@@ -1333,11 +1698,11 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
-          "503": {
-            "$ref": "#/components/responses/ServiceUnavailable"
-          },
           "500": {
             "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         },
         "requestBody": {
@@ -1366,14 +1731,22 @@
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/llm-requests/{request_id}": {
       "get": {
         "operationId": "getLLMRequest",
         "summary": "Состояние запроса LLM",
-        "description": "Дополнительный маршрут для просмотра фоновой работы по request_id, включая безопасную ошибку. Основной сценарий использует GET по адресу материала или модуля из Location. Общий режим без JWT. При failed сервер отвечает 200. Автоматические повторы временных ошибок ограничены LLM_MAX_ATTEMPTS. Служебные параметры вызова модели скрыты.",
+        "description": "Показывает состояние фоновой работы владельца по request_id. Статусы queued, running, succeeded и failed возвращаются с HTTP 200. При failed доступна ошибка без служебных данных провайдера. Автоматические повторы временных ошибок ограничены LLM_MAX_ATTEMPTS. Для отслеживания материала или модуля достаточно GET по адресу из Location.",
         "responses": {
           "200": {
             "description": "Успех.",
@@ -1396,20 +1769,20 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "422": {
-            "$ref": "#/components/responses/ValidationError"
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/ServiceUnavailable"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [
@@ -1425,7 +1798,15 @@
           }
         ],
         "x-implemented": true,
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/llm-requests/{request_id}/retry": {
@@ -1483,14 +1864,17 @@
             "$ref": "#/components/parameters/IdempotencyKey"
           }
         ],
-        "x-implemented": false
+        "x-implemented": false,
+        "tags": [
+          "В проекте"
+        ]
       }
     },
     "/api/materials/extract": {
       "post": {
         "operationId": "extractMaterialText",
         "summary": "Предварительно извлечь текст из TXT, MD или DOCX",
-        "description": "Временно без проверки пользователя и JWT. Ровно одно multipart-поле file до 2 МиБ. UTF-8 TXT/MD либо DOCX; word/document.xml до 8 МиБ; извлечённый текст до 20000 символов. Файл не сохраняется. После проверки отправьте текст в POST /api/materials как kind=text. Idempotency-Key не нужен, записи и вызовы LLM не создаются. Подробности: [LLM_MATERIALS.md](../LLM_MATERIALS.md).",
+        "description": "Загрузите ровно одно multipart-поле file до 2 МиБ. Поддерживаются TXT и MD в UTF-8 или DOCX с word/document.xml до 8 МиБ. Предел извлечённого текста — 20 000 символов. JWT необязателен. Сервер проверяет переданный токен. Файл и текст не сохраняются, вызова LLM нет. После просмотра отправьте текст в POST /api/materials как kind=text.",
         "x-implemented": true,
         "requestBody": {
           "required": true,
@@ -1551,6 +1935,12 @@
           "400": {
             "$ref": "#/components/responses/BadRequest"
           },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
           },
@@ -1560,11 +1950,19 @@
           "422": {
             "$ref": "#/components/responses/ValidationError"
           },
-          "503": {
-            "$ref": "#/components/responses/ServiceUnavailable"
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           }
         },
-        "security": []
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/health": {
@@ -1593,14 +1991,17 @@
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/placement-test/status": {
       "get": {
         "operationId": "getPlacementStatus",
         "summary": "Статус Placement Test",
-        "description": "Сообщает, пройден ли Placement Test текущим пользователем, и сохранённый уровень.",
+        "description": "До завершения входного теста возвращает completed=false, level=null и completed_at=null, в том числе если сессии ещё нет. После завершения возвращает сохранённые уровень CEFR и время прохождения.",
         "responses": {
           "200": {
             "description": "Статус теста.",
@@ -1623,28 +2024,50 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [],
-        "x-implemented": false
+        "x-implemented": true,
+        "tags": [
+          "Реализовано"
+        ]
       }
     },
     "/api/placement-test/finish": {
       "post": {
         "operationId": "finishPlacementTest",
         "summary": "Завершить Placement Test",
-        "description": "Принимает ID проверенных ответов текущего пользователя, считает уровень CEFR, сохраняет результат и помечает Placement Test пройденным.",
+        "description": "Для досрочного завершения активной адаптивной сессии отправьте {} или пустое тело после хотя бы одного ответа. При обычном прохождении тест завершается автоматически на последнем ответе.\n\nДля старого сценария передайте answer_ids из таблицы answers. Нужен ровно один проверенный ответ текущего пользователя со статусом checked на каждое упражнение одного системного модуля. У модуля должны быть status=ready, visibility=public, created_by_user_id=null и material_id=null. Ответы на упражнения, сгенерированные по материалу, здесь не подходят. Сервер сохраняет результат теста и уровень CEFR пользователя. Повторное завершение возвращает 409.",
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PlacementFinishRequest"
+              },
+              "examples": {
+                "adaptive": {
+                  "summary": "Завершить текущую сессию досрочно",
+                  "value": {}
+                },
+                "legacy": {
+                  "summary": "Завершить по двум проверенным ответам на все задания системного модуля из двух упражнений",
+                  "value": {
+                    "answer_ids": [
+                      73,
+                      74
+                    ]
+                  }
+                }
               }
             }
-          }
+          },
+          "description": "Тело до 16 КиБ. Отсутствие тела эквивалентно {}."
         },
         "responses": {
           "200": {
@@ -1655,29 +2078,81 @@
                   "$ref": "#/components/schemas/PlacementFinishResult"
                 }
               }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "private, no-store"
+                }
+              }
             }
           },
           "400": {
-            "$ref": "#/components/responses/BadRequest"
+            "description": "INVALID_JSON. Некорректный JSON или неизвестное поле.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
-            "$ref": "#/components/responses/NotFound"
+            "description": "NOT_FOUND. Хотя бы один ответ отсутствует, принадлежит другому пользователю или связан с модулем, который не соответствует условиям входного теста.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "$ref": "#/components/responses/Conflict"
+            "description": "PLACEMENT_ALREADY_COMPLETED при повторном завершении. PLACEMENT_NOT_STARTED при досрочном завершении без активной сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "REQUEST_TOO_LARGE. Тело запроса больше 16 КиБ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "422": {
-            "$ref": "#/components/responses/ValidationError"
+            "description": "INVALID_INPUT. В адаптивной сессии ещё нет ответов либо неверен набор answer_ids. Проверьте количество и уникальность ID, статус checked и полный охват заданий одного модуля.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
         },
         "parameters": [],
-        "x-implemented": false
+        "x-implemented": true,
+        "tags": [
+          "Реализовано"
+        ]
       }
     }
   },
@@ -1686,7 +2161,8 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "JWT"
+        "bearerFormat": "JWT",
+        "description": "JWT из ответа при входе. У операций с альтернативой {} можно полностью опустить заголовок Authorization для гостевого режима."
       }
     },
     "parameters": {
@@ -1698,12 +2174,12 @@
           "type": "string",
           "format": "uuid"
         },
-        "description": "Новый UUID на логическое действие. Материал: (owner,key), ответ: (user,key), LLM: (owner,operation,key). Без TTL. При повторе сравнивается исходный ввод; другой ввод даёт 409."
+        "description": "Отдельный UUID на каждую операцию создания. Ключ проверяется в пределах владельца и операции. У всех гостей общий владелец. При повторе с тем же вводом сервер возвращает исходную запись, при изменении ввода отвечает 409 IDEMPOTENCY_CONFLICT."
       }
     },
     "responses": {
       "BadRequest": {
-        "description": "Неверный формат запроса или ключа.",
+        "description": "Неверный формат запроса, идентификатора, параметров или ключа.",
         "content": {
           "application/json": {
             "schema": {
@@ -1713,17 +2189,49 @@
         }
       },
       "Unauthorized": {
-        "description": "Необходим JWT.",
+        "description": "Требуется вход, передан пустой, некорректный или просроченный токен либо пользователь удалён. При ошибке проверки токена error — строка. Если учётная запись отсутствует, error содержит code и message.",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/Error"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "examples": {
+              "invalidToken": {
+                "value": {
+                  "error": "Invalid or expired token"
+                }
+              },
+              "unknownUser": {
+                "value": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Пользователь не найден. Войдите заново."
+                  }
+                }
+              }
             }
           }
         }
       },
       "NotFound": {
-        "description": "Ресурс отсутствует или недоступен.",
+        "description": "NOT_FOUND. Ресурс отсутствует или недоступен текущему пользователю. При переходе между гостевым и личным режимами владелец меняется.",
         "content": {
           "application/json": {
             "schema": {
@@ -1753,7 +2261,7 @@
         }
       },
       "ServiceUnavailable": {
-        "description": "Обработчик фоновой работы временно недоступен.",
+        "description": "Сервис временно недоступен или для новой фоновой работы не настроен провайдер.",
         "content": {
           "application/json": {
             "schema": {
@@ -1783,7 +2291,17 @@
         }
       },
       "InternalError": {
-        "description": "Внутренняя ошибка; ответ не содержит данных провайдера или базы.",
+        "description": "Внутренняя ошибка без данных провайдера или базы.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "ACCOUNT_BLOCKED. Учётная запись владельца JWT заблокирована.",
         "content": {
           "application/json": {
             "schema": {
@@ -2161,6 +2679,30 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "Совпадает с id."
+          },
+          "is_blocked": {
+            "type": "boolean"
+          },
+          "level": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2",
+              null
+            ]
           }
         },
         "required": [
@@ -2168,7 +2710,10 @@
           "email",
           "name",
           "role",
-          "created_at"
+          "created_at",
+          "user_id",
+          "is_blocked",
+          "level"
         ],
         "additionalProperties": false,
         "examples": [
@@ -2177,7 +2722,10 @@
             "email": "student@example.com",
             "name": "Анна",
             "role": "student",
-            "created_at": "2026-10-15T10:00:00Z"
+            "created_at": "2026-10-15T10:00:00Z",
+            "user_id": 1,
+            "is_blocked": false,
+            "level": null
           }
         ]
       },
@@ -3419,7 +3967,8 @@
               "prepare_material",
               "generate_module",
               "check_answer"
-            ]
+            ],
+            "description": "Сейчас сервер ставит в очередь prepare_material и generate_module. Операция check_answer предусмотрена проектом отдельной проверки ответа."
           },
           "status": {
             "type": "string",
@@ -3649,7 +4198,8 @@
               "file",
               "url",
               "audio"
-            ]
+            ],
+            "description": "В POST /api/materials доступен text. Файлы можно предварительно преобразовать в текст через POST /api/materials/extract."
           },
           "status": {
             "type": "string",
@@ -3983,7 +4533,19 @@
           "level",
           "completed_at"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "examples": [
+          {
+            "completed": false,
+            "level": null,
+            "completed_at": null
+          },
+          {
+            "completed": true,
+            "level": "B1",
+            "completed_at": "2026-12-20T12:00:00Z"
+          }
+        ]
       },
       "PlacementFinishRequest": {
         "type": "object",
@@ -3996,19 +4558,20 @@
               "minimum": 1
             },
             "minItems": 1,
-            "uniqueItems": true
+            "uniqueItems": true,
+            "maxItems": 30,
+            "description": "Уникальные ID ответов текущего пользователя. По одному проверенному ответу на каждое задание одного готового публичного модуля без создателя и материала."
           }
         },
-        "required": [
-          "answer_ids"
-        ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Пустой объект завершает активную адаптивную сессию. Поле answer_ids включает старый сценарий с ответами из системного модуля."
       },
       "PlacementFinishResult": {
         "type": "object",
         "properties": {
           "completed": {
-            "type": "boolean"
+            "type": "boolean",
+            "const": true
           },
           "level": {
             "type": "string",

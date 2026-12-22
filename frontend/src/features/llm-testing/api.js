@@ -5,29 +5,26 @@ const modulePath = /^\/api\/modules\/[1-9]\d*$/;
 const pollIntervalMs = 2000;
 const pollTimeoutMs = 5 * 60 * 1000;
 
-function apiError(code, message) {
-  return Object.assign(new Error(message), { code });
+function apiError(code, message, status) {
+  return Object.assign(new Error(message), { code, status });
 }
 
 function invalidResponse() {
   return apiError('INVALID_API_RESPONSE', 'Сервер вернул неожиданный ответ. Проверьте подключение к API LingoWay.');
 }
 
-export function newRequestKey() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  // getRandomValues доступен и при открытии локального стенда по HTTP в сети.
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
-}
+export { newIdempotencyKey as newRequestKey } from '../../api/client.js';
 
-async function requestJSON(path, options = {}) {
+// Токен опционален. Для одного запуска сохраняем одну и ту же сессию
+// от загрузки файла до проверки упражнения, включая все запросы статуса.
+async function requestJSON(path, { token, ...options } = {}) {
+  const headers = { ...options.headers };
+  if (token) headers.Authorization = `Bearer ${token}`;
   const timeout = AbortSignal.timeout(15000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
-    const response = await fetch(path, { ...options, signal, cache: 'no-store', mode: 'same-origin' });
+    const response = await fetch(path, { ...options, headers, signal, cache: 'no-store', mode: 'same-origin' });
+    if (response.status === 204) return { data: null, response };
     const body = await response.text();
     let data;
     try {
@@ -37,7 +34,8 @@ async function requestJSON(path, options = {}) {
     }
     if (!response.ok) {
       throw apiError(data?.error?.code || `HTTP_${response.status}`,
-        data?.error?.message || `Сервис недоступен (HTTP ${response.status}).`);
+        data?.error?.message || (typeof data?.error === 'string' ? data.error : `Ошибка API (HTTP ${response.status}).`),
+        response.status);
     }
     return { data, response };
   } catch (error) {
@@ -48,13 +46,22 @@ async function requestJSON(path, options = {}) {
   }
 }
 
+export async function accountRequest(path, { token, method = 'GET', body, signal } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const { data } = await requestJSON(`/api${path}`, {
+    token, method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal,
+  });
+  return data;
+}
+
 export async function checkHealth({ signal } = {}) {
   const { data } = await requestJSON('/api/health', { signal });
   if (data?.status !== 'ok') throw invalidResponse();
   return data;
 }
 
-export async function extractMaterialFile(file, { signal } = {}) {
+export async function extractMaterialFile(file, { token, signal } = {}) {
   if (!file || !/\.(txt|md|docx)$/i.test(file.name)) {
     throw apiError('UNSUPPORTED_FILE_FORMAT', 'Выберите файл TXT, MD или DOCX.');
   }
@@ -63,14 +70,15 @@ export async function extractMaterialFile(file, { signal } = {}) {
   }
   const body = new FormData();
   body.append('file', file);
-  const { data } = await requestJSON('/api/materials/extract', { method: 'POST', body, signal });
+  const { data } = await requestJSON('/api/materials/extract', { token, method: 'POST', body, signal });
   if (typeof data?.text !== 'string' || !data.text.trim()) throw invalidResponse();
   return data;
 }
 
-async function createResource(path, payload, expectedPath, { key, signal }) {
+async function createResource(path, payload, expectedPath, { token, key, signal, onAccepted }) {
   if (!key) throw apiError('MISSING_REQUEST_KEY', 'Для создания ресурса нужен ключ запроса.');
   const options = {
+    token,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body: JSON.stringify(payload),
@@ -87,6 +95,7 @@ async function createResource(path, payload, expectedPath, { key, signal }) {
   }
   const location = result.response.headers.get('Location');
   if (result.response.status !== 202 || !expectedPath.test(location)) throw invalidResponse();
+  onAccepted?.(result.data?.llm_request);
   return location;
 }
 
@@ -116,13 +125,13 @@ function waitBetweenReads(signal) {
 
 // onUpdate получает ту же карточку, которую вернул GET, включая финальное состояние.
 // Остановка ожидания в интерфейсе не отменяет уже поставленную работу на сервере.
-export async function waitForReady(resourceUrl, { signal, onUpdate } = {}) {
+export async function waitForReady(resourceUrl, { token, signal, onUpdate } = {}) {
   if (!materialPath.test(resourceUrl) && !modulePath.test(resourceUrl)) throw invalidResponse();
   const deadline = AbortSignal.timeout(pollTimeoutMs);
   const pollingSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   try {
     while (true) {
-      const { data } = await requestJSON(resourceUrl, { signal: pollingSignal });
+      const { data } = await requestJSON(resourceUrl, { token, signal: pollingSignal });
       onUpdate?.(data);
       if (data?.status === 'ready') return data;
       if (data?.status === 'failed') {
@@ -141,12 +150,14 @@ export async function waitForReady(resourceUrl, { signal, onUpdate } = {}) {
   }
 }
 
-export async function getExercises(moduleUrl, { signal } = {}) {
+export async function getExercises(moduleUrl, { token, signal } = {}) {
   if (!modulePath.test(moduleUrl)) throw invalidResponse();
   const exercises = [];
   const limit = 20;
   while (true) {
-    const { data } = await requestJSON(`${moduleUrl}/exercises?limit=${limit}&offset=${exercises.length}`, { signal });
+    // Смещение равно числу собранных заданий, чтобы продолжить с первого
+    // непрочитанного элемента даже при неполной странице ответа.
+    const { data } = await requestJSON(`${moduleUrl}/exercises?limit=${limit}&offset=${exercises.length}`, { token, signal });
     if (!Array.isArray(data?.items) || data.offset !== exercises.length || typeof data.has_more !== 'boolean') {
       throw invalidResponse();
     }
@@ -154,4 +165,19 @@ export async function getExercises(moduleUrl, { signal } = {}) {
     if (!data.has_more) return exercises;
     if (!data.items.length) throw invalidResponse();
   }
+}
+
+export async function submitModuleResults(moduleId, answers, { token, key, signal } = {}) {
+  if (!key) throw apiError('MISSING_REQUEST_KEY', 'Для проверки ответов нужен ключ попытки.');
+  const moduleUrl = `/api/modules/${moduleId}`;
+  if (!modulePath.test(moduleUrl)) throw invalidResponse();
+  const { data } = await requestJSON(`${moduleUrl}/results`, {
+    token,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: JSON.stringify({ answers }),
+    signal,
+  });
+  if (!Array.isArray(data?.items)) throw invalidResponse();
+  return data.items;
 }

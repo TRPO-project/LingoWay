@@ -1,29 +1,23 @@
-/* Стили старого LLM-стенда. Все селекторы ограничены .llm-testing. */
+/* Редактор материала, сгенерированный урок и общие элементы каталога. Все селекторы ограничены .llm-testing. */
 .llm-testing {
   --ink: #202337;
   --muted: #626a80;
   --line: #dce0ec;
-  --accent: #4c4de8;
+  --accent: var(--ui-primary);
   --accent-dark: #3838bb;
 }
 
-.llm-testing .topbar { background: #fff; border-bottom: 1px solid var(--line); }
-.llm-testing .topbar-inner, .llm-testing .workspace { width: min(1160px, calc(100% - 88px)); margin: 0 auto; }
-.llm-testing .topbar-inner { min-height: 72px; display: flex; align-items: stretch; gap: 52px; }
-.llm-testing .brand { display: flex; align-items: center; padding: 0; background: none; font-weight: 750; font-size: 23px; letter-spacing: -1.3px; }
-.llm-testing .brand > span:last-child { color: var(--accent); }
-.llm-testing .brand-icon { position: relative; width: 35px; height: 34px; margin-right: 9px; border-radius: 10px; background: var(--accent); transform: rotate(-4deg); }
-.llm-testing .brand-icon i { position: absolute; top: 9px; left: 7px; width: 10px; height: 16px; background: #fff; border-radius: 2px 3px 1px 2px; transform: skewY(15deg); }
-.llm-testing .brand-icon i + i { left: 18px; transform: skewY(-15deg); background: #dedeff; }
-.llm-testing nav { display: flex; gap: 29px; }
-.llm-testing nav button { border-bottom: 2px solid transparent; background: none; padding: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
-.llm-testing nav button[aria-current] { color: var(--accent-dark); border-color: var(--accent); }
-.llm-testing nav button:disabled { color: #737b8c; }
 .llm-testing .connection { margin: auto 0 auto auto; display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; font-weight: 600; color: #535c70; }
 .llm-testing .connection i { width: 7px; height: 7px; border-radius: 50%; background: #929aad; }
 .llm-testing .connection.online i { background: #30866b; }
 .llm-testing .connection.offline i { background: #bc702b; }
-.llm-testing .workspace { padding: 34px 0 56px; }
+.llm-testing .workspace { padding: 28px 0 56px; }
+.generator-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 20px; }
+.guest-notice { margin: 12px 0 0; color: var(--muted); }
+.guest-notice a, .generator-toolbar a { color: var(--accent-dark); font-weight: 600; }
+.guest-notice a:hover, .generator-toolbar a:hover { text-decoration: underline; }
+.llm-testing .lesson-secondary { color: var(--ink); }
+.llm-testing .lesson-secondary:not(:disabled):hover { border-color: var(--accent); }
 .llm-testing .intro { display: flex; justify-content: space-between; align-items: center; position: relative; isolation: isolate; min-height: 172px; overflow: hidden; padding: 32px 40px; border: 1px solid #dadbf5; border-radius: 17px; background: linear-gradient(110deg, #f2f1ff 0%, #ededff 61%, #e4e4fc 100%); }
 .llm-testing .intro h1, .llm-testing .lesson-title { margin: 0 0 10px; font-size: clamp(31px, 3.3vw, 46px); line-height: 1.08; font-weight: 700; letter-spacing: -.05em; }
 .llm-testing .intro p { margin: 0; color: #515876; line-height: 1.6; font-size: 15px; }
@@ -45,7 +39,7 @@
 .llm-testing .heading-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--accent); background: #efefff; }
 .llm-testing .panel-heading h2, .llm-testing .lesson-progress h2 { font-size: 20px; letter-spacing: -.035em; line-height: 1.25; font-weight: 650; margin: 0; }
 .llm-testing .panel-body { padding: 21px 25px 25px; }
-.llm-testing .source-modes { display: inline-flex; padding: 4px; gap: 3px; background: #f0f2f7; border-radius: 9px; }
+.llm-testing .source-modes { display: inline-flex; flex-wrap: wrap; padding: 4px; gap: 3px; background: #f0f2f7; border-radius: 9px; }
 .llm-testing .source-modes button { padding: 7px 12px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; background: transparent; color: var(--muted); border-radius: 6px; border: 1px solid transparent; }
 .llm-testing .source-modes button[aria-pressed="true"] { color: var(--accent-dark); background: white; border-color: #e1e3ed; box-shadow: 0 1px 3px #27273812; }
 .llm-testing .label-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 19px 0 8px; }
@@ -132,7 +126,6 @@
 .llm-testing .lesson-token:disabled { opacity: .4; }
 .llm-testing .lesson-complete { margin-top: 22px; }
 @media (max-width: 950px) {
-.llm-testing .topbar-inner, .llm-testing .workspace { width: calc(100% - 48px); }
 .llm-testing .material-layout, .llm-testing .lesson-layout { gap: 15px; grid-template-columns: minmax(0,1.2fr) minmax(320px,1fr); }
 .llm-testing .panel-heading { padding: 18px; }
 .llm-testing .panel-body { padding: 18px; }
@@ -143,16 +136,9 @@
 .llm-testing .intro { padding: 26px; min-height: 150px; }
 .llm-testing .intro > div:first-child { max-width: 72%; }
 .llm-testing .flashcards { right: 7px; transform: translateY(-50%) scale(.65); }
-.llm-testing .topbar-inner { gap: 25px; }
 .llm-testing .lesson-progress { order: -1; }
 }
 @media (max-width: 520px) {
-.llm-testing .topbar-inner, .llm-testing .workspace { width: calc(100% - 28px); }
-.llm-testing .topbar-inner { min-height: 88px; align-items: center; flex-wrap: wrap; gap: 0; padding-top: 8px; }
-.llm-testing .brand { font-size: 21px; }
-.llm-testing .brand-icon { transform: scale(.88) rotate(-4deg); margin-right: 4px; }
-.llm-testing nav { order: 1; width: 100%; gap: 20px; align-self: stretch; }
-.llm-testing nav button { height: 38px; font-size: 13px; }
 .llm-testing .connection { font-size: 11px; min-height: 26px; }
 .llm-testing .workspace { padding-top: 18px; }
 .llm-testing .intro { min-height: 128px; padding: 22px 18px; }
