@@ -15,13 +15,13 @@ import './Program.css';
 const statusLabels = {
   done: 'Пройдено',
   in_progress: 'В процессе',
-  locked: 'Закрыто',
+  locked: 'Далее',
 };
 
 const actionLabels = {
   done: 'Повторить',
   in_progress: 'Продолжить',
-  locked: 'Предпросмотр',
+  locked: 'Открыть',
 };
 
 function taskWord(count) {

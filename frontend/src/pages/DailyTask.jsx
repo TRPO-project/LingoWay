@@ -72,6 +72,8 @@ export default function DailyTask() {
       };
     } catch (requestError) {
       if (isAuthError(requestError)) signOut();
+      // Другая вкладка или предыдущая попытка уже сохранила ответ.
+      if (requestError?.code === 'ITEM_ALREADY_ANSWERED') setAttempt(value => value + 1);
       throw requestError;
     }
   }

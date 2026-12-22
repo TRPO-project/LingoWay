@@ -255,3 +255,41 @@ test('Переход из программы к уроку сохраняет ф
   await click('.testplayer-actions button');
   assert.match(document.querySelector('.lessonflow-result').textContent, /100%/);
 });
+
+test('Новый ученик регистрируется, проходит тест и создаёт программу по целям', async t => {
+  let completed = false;
+  const preferences = { goals: [], weekly_goal_minutes: 30 };
+  const program = { from_level: 'A2', to_level: 'B1', progress_percent: 0, units: [] };
+  const calls = await render(t, '/', {
+    'POST /api/auth/register': Response.json(session, { status: 201 }),
+    'GET /api/placement-test/status': () => Response.json({ completed }),
+    'POST /api/placement-test/start': {
+      completed: false, step: 1, total_questions: 1, answered_count: 0, question: singleChoice,
+    },
+    'POST /api/placement-test/answer': () => {
+      completed = true;
+      return Response.json({ completed, level: 'A2', correct: 1, total: 1 });
+    },
+    'GET /api/me/preferences': preferences,
+    'PATCH /api/me/preferences': { ...preferences, goals: ['travel'] },
+    'POST /api/me/program': program,
+    'GET /api/me/program': program,
+  });
+  await click('.landing-actions .ui-btn-primary');
+  await click('.auth-switch button');
+  await input('name', 'Student');
+  await input('email', 'student@example.org');
+  await input('password', 'example');
+  await click('.auth-submit');
+  assert.equal(window.location.pathname, '/placement-test');
+  await click('.testplayer-choice input');
+  await click('.testplayer-actions button');
+  assert.deepEqual(calls.at(-1).body, { question_id: 27, response: { format: 'single_choice', choice_id: 'a' } });
+  assert.equal(document.querySelector('.placement-result-level').textContent, 'A2');
+  await click('.placement-result-action');
+  await click('.topics-goal');
+  await click('.topics-submit');
+  assert.deepEqual(calls.find(c => c.key === 'PATCH /api/me/preferences').body, { ...preferences, goals: ['travel'] });
+  assert.equal(window.location.pathname, '/program');
+  assert.match(document.querySelector('.program-title').textContent, /A2 → B1/);
+});

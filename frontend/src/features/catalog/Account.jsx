@@ -57,6 +57,7 @@ function TopicSelection({ topics, saved, request, onSaved }) {
   return <form className="panel portal-panel portal-form" onSubmit={save}>
     <h2>Мои темы</h2>
     <p>Выберите до {saved.max_topics} тем. Каталог предложит их в качестве начального фильтра.</p>
+    <p>Чтобы учесть сохранённые темы в программе, <Link to="/topics">перейдите к целям</Link> и создайте план заново.</p>
     <ErrorMessage error={action.error}/>
     {topics.length === 0 && <p>Тем пока нет.</p>}
     <fieldset disabled={action.pending}>
