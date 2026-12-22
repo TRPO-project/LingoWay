@@ -29,7 +29,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       target: production
     environment:
       API_PROXY_TARGET: http://backend:${PORT:-8080}

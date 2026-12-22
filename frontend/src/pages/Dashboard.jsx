@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { getDashboard } from '../api/dashboardApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
+import DocsFooter from '../components/DocsFooter.jsx';
 import './Dashboard.css';
 
 const numberFormat = new Intl.NumberFormat('ru-RU');
@@ -223,6 +224,7 @@ export default function Dashboard() {
             </>
           )}
         </main>
+        <DocsFooter />
       </div>
     </div>
   );

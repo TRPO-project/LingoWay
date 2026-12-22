@@ -42,6 +42,41 @@ type CreateGeneratedModuleInput struct {
 	Types      []models.ExerciseType `json:"types"`
 }
 
+// ModulePlan сохраняется в задании подготовки материала. В отличие от явного
+// POST создания модуля заголовок берётся из материала, а уровень может быть auto.
+type ModulePlan struct {
+	TopicID    int64                 `json:"topic_id"`
+	Difficulty models.CEFRLevel      `json:"difficulty"`
+	Count      int                   `json:"count"`
+	Types      []models.ExerciseType `json:"types"`
+}
+
+func (plan ModulePlan) moduleInput(title string, detectedLevel models.CEFRLevel) CreateGeneratedModuleInput {
+	level := plan.Difficulty
+	if level == "auto" {
+		level = detectedLevel
+	}
+	return CreateGeneratedModuleInput{
+		Title: title, TopicID: plan.TopicID, Difficulty: level, Count: plan.Count, Types: plan.Types,
+	}
+}
+
+func (input CreateGeneratedModuleInput) valid() bool {
+	if input.Title == "" || !utf8.ValidString(input.Title) || strings.ContainsRune(input.Title, 0) ||
+		utf8.RuneCountInString(input.Title) > 200 || input.Difficulty == "auto" {
+		return false
+	}
+	return ModulePlan{TopicID: input.TopicID, Difficulty: input.Difficulty, Count: input.Count, Types: input.Types}.valid()
+}
+
+func (plan ModulePlan) valid() bool {
+	if plan.TopicID <= 0 || (plan.Difficulty != "auto" && !isSupportedCEFRLevel(plan.Difficulty)) {
+		return false
+	}
+	_, err := generation.PlanExerciseCounts(plan.Count, plan.Types)
+	return err == nil
+}
+
 type moduleGenerationParameters struct {
 	Count int                   `json:"count"`
 	Types []models.ExerciseType `json:"types"`
@@ -71,27 +106,16 @@ func (service *ModuleGenerationService) CreateGeneratedModule(ctx context.Contex
 		return nil, nil, ErrResourceNotFound
 	}
 	input.Title = strings.TrimSpace(input.Title)
-	if !idempotencyKeyPattern.MatchString(idempotencyKey) || input.Title == "" ||
-		!utf8.ValidString(input.Title) || strings.ContainsRune(input.Title, 0) ||
-		utf8.RuneCountInString(input.Title) > 200 || input.TopicID <= 0 || !isSupportedCEFRLevel(input.Difficulty) {
-		return nil, nil, ErrInvalidMaterialInput
-	}
-	if _, err := generation.PlanExerciseCounts(input.Count, input.Types); err != nil {
+	if !idempotencyKeyPattern.MatchString(idempotencyKey) || !input.valid() {
 		return nil, nil, ErrInvalidMaterialInput
 	}
 	if service.database == nil {
 		return nil, nil, ErrMaterialPreparationUnavailable
 	}
 	idempotencyKey = strings.ToLower(idempotencyKey)
-	parameters := moduleGenerationParameters{Count: input.Count, Types: input.Types}
-	parametersJSON, err := json.Marshal(parameters)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	var module GeneratedModuleDetails
 	var generationRequest llm.LLMRequest
-	err = service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
+	err := service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		var material llm.Material
 		// Готовность источника и владелец должны сохраняться до записи связанных строк.
 		if err := restrictOwner(transaction, "owner_user_id").Clauses(clause.Locking{Strength: "SHARE"}).
@@ -122,27 +146,39 @@ func (service *ModuleGenerationService) CreateGeneratedModule(ctx context.Contex
 		if err := validateMaterialTopicExists(transaction, &input.TopicID); err != nil {
 			return err
 		}
-		// Модуль наследует владельца материала. Эту связь дополнительно проверяет БД.
-		module.Module = topics.Module{
-			CreatedByUserID: &material.OwnerUserID, MaterialID: &material.ID,
-			TopicID: input.TopicID, Title: input.Title, Difficulty: input.Difficulty,
-			Visibility: models.VisibilityPrivate, Status: models.ModuleGenerating,
-		}
-		if err := transaction.Create(&module.Module).Error; err != nil {
-			return err
-		}
-		generationRequest = llm.LLMRequest{
-			OwnerUserID: material.OwnerUserID, RequestKey: idempotencyKey, Operation: models.LLMGenerateModule,
-			ModuleID: &module.ID, Status: models.LLMQueued, Parameters: models.JSON(parametersJSON),
-			PromptVersion: generation.ExerciseGenerationPromptVersion,
-		}
-		return transaction.Create(&generationRequest).Error
+		var err error
+		module.Module, generationRequest, err = enqueueGeneratedModule(transaction, material, input, idempotencyKey)
+		return err
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 	module.ErrorCode = generationRequest.ErrorCode
 	return &module, &generationRequest, nil
+}
+
+// enqueueGeneratedModule вызывается внутри транзакции подготовившего материал
+// воркера или отдельного POST. Для автоматического запуска БД назначает свой UUID.
+func enqueueGeneratedModule(tx *gorm.DB, material llm.Material, input CreateGeneratedModuleInput, key string) (topics.Module, llm.LLMRequest, error) {
+	module := topics.Module{
+		CreatedByUserID: &material.OwnerUserID, MaterialID: &material.ID,
+		TopicID: input.TopicID, Title: input.Title, Difficulty: input.Difficulty,
+		Visibility: models.VisibilityPrivate, Status: models.ModuleGenerating,
+	}
+	request := llm.LLMRequest{
+		OwnerUserID: material.OwnerUserID, RequestKey: key, Operation: models.LLMGenerateModule,
+		ModuleID: &module.ID, Status: models.LLMQueued, PromptVersion: generation.ExerciseGenerationPromptVersion,
+	}
+	parameters, err := json.Marshal(moduleGenerationParameters{Count: input.Count, Types: input.Types})
+	if err != nil {
+		return module, request, err
+	}
+	request.Parameters = models.JSON(parameters)
+	if err := tx.Create(&module).Error; err != nil {
+		return module, request, err
+	}
+	err = tx.Create(&request).Error
+	return module, request, err
 }
 
 func loadGeneratedModuleReplay(transaction *gorm.DB, materialID int64, input CreateGeneratedModuleInput, request *llm.LLMRequest, module *GeneratedModuleDetails) error {
