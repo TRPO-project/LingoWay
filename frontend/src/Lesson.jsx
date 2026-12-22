@@ -1,9 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { exerciseGroups } from './exerciseTypes.js';
+import { submitModuleResults } from './api.js';
+import { buildReview, collectAnswers, resultLabels } from './results.js';
+import Icon from './Icon.jsx';
+import './lesson-review.css';
 
 const exerciseNames = new Map(exerciseGroups.flatMap(group => group.types));
 
-// Счётчик показывает, сколько форм заполнено. Ключи правильных ответов остаются на сервере.
+// Достаточность ввода влияет на навигацию и подтверждение завершения урока.
+// Правильность определяет сервер. Частичные ответы тоже можно отправить.
 function hasAnswer(exercise, answer) {
   if (answer === undefined) return false;
   switch (exercise.content.format) {
@@ -105,20 +110,92 @@ function AnswerForm({ exercise, answer, onChange, questionId }) {
   }
 }
 
+function LessonReview({ review, headingRef, onBack }) {
+  const counts = { correct: 0, incorrect: 0, skipped: 0, self_review: 0 };
+  for (const item of review) counts[item.status]++;
+  const closed = review.filter(item => item.exercise.content.format !== 'free_text').length;
+  return (
+    <div className="lesson-review">
+      <section className="lesson-card result-summary">
+        <h2 tabIndex={-1} ref={headingRef}>Результаты урока</h2>
+        {closed > 0 && <p className="result-score">Верных ответов в закрытых заданиях <strong>{counts.correct} из {closed}</strong></p>}
+        <dl className="result-counts">
+          <div><dt>Ошибок</dt><dd>{counts.incorrect}</dd></div>
+          <div><dt>Пропущено</dt><dd>{counts.skipped}</dd></div>
+          <div><dt>На самопроверку</dt><dd>{counts.self_review}</dd></div>
+        </dl>
+        {closed < review.length && <p className="lesson-instruction">Открытые ответы можно проверить по критериям ниже. Баллы за них не начисляются.</p>}
+      </section>
+      <h2 className="review-title">Разбор ответов</h2>
+      {review.map(({ exercise, status, student, solution, criteria, explanation }, index) => (
+        <article key={exercise.id} className="lesson-card review-card">
+          <div className="review-card-heading">
+            <p className="lesson-category">Задание {index + 1} · {exerciseNames.get(exercise.type) ?? 'Упражнение'}</p>
+            <span className={`result-status ${status}`}>{resultLabels[status]}</span>
+          </div>
+          <h3>{exercise.question_text}</h3>
+          <dl className="review-answers">
+            <div><dt>Ваш ответ</dt><dd>{student || 'Нет ответа'}</dd></div>
+            {solution && <div><dt>{criteria ? 'Пример ответа' : 'Правильный ответ'}</dt><dd>{solution}</dd></div>}
+          </dl>
+          {criteria && <div className="review-detail"><h4>Критерии самопроверки</h4><ul>{criteria.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
+          {explanation && <div className="review-detail"><h4>Пояснение</h4><p>{explanation}</p></div>}
+        </article>
+      ))}
+      <button className="lesson-secondary" type="button" onClick={onBack}>К материалу</button>
+    </div>
+  );
+}
+
 function LessonAttempt({ module, exercises, onBack }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState([]);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [review, setReview] = useState(null);
   const questionId = useId();
   const currentHeading = useRef(null);
+  const request = useRef(null);
   const total = exercises.length;
   const exercise = exercises[step];
   const answered = exercises.filter((item, index) => hasAnswer(item, answers[index])).length;
+  const canFinish = answered === total || step + 1 === total;
 
   useEffect(() => {
     currentHeading.current?.focus();
-  }, [step]);
+  }, [step, confirmFinish, review]);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function goTo(index) {
+    setStep(index);
+    setConfirmFinish(false);
+    setError('');
+  }
+
+  async function finish() {
+    if (request.current || review) return;
+    if (answered < total && !confirmFinish) {
+      setConfirmFinish(true);
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setError('');
+    try {
+      const items = await submitModuleResults(module.id, collectAnswers(exercises, answers), { signal: controller.signal });
+      setReview(buildReview(exercises, answers, items));
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error.message);
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }
 
   function changeAnswer(value) {
+    setError('');
     setAnswers(previous => {
       const updated = [...previous];
       updated[step] = value;
@@ -133,44 +210,58 @@ function LessonAttempt({ module, exercises, onBack }) {
         <h1 className="lesson-title">{module.title}</h1>
         <button className="lesson-secondary" type="button" onClick={onBack}>К материалу</button>
       </header>
-      {exercise ? (
+      {review ? <LessonReview review={review} headingRef={currentHeading} onBack={onBack}/> : exercise ? (
         <div className="lesson-layout">
           <article className="lesson-card" aria-labelledby={questionId}>
-            <p className="lesson-category">{exerciseNames.get(exercise.type) ?? 'Упражнение'} · {step + 1} из {total}</p>
-            <h2 ref={currentHeading} tabIndex={-1} id={questionId} className="lesson-question">{exercise.question_text}</h2>
-            <p className="lesson-instruction">{exercise.instruction}</p>
-            <AnswerForm exercise={exercise} answer={answers[step]} onChange={changeAnswer} questionId={questionId} />
-            <div className="lesson-actions">
-              <button type="button" className="lesson-secondary" disabled={step === 0}
-                onClick={() => setStep(step - 1)}>Назад</button>
-              <button type="button" className="lesson-primary"
-                onClick={() => setStep(step + 1)}>{step + 1 === total ? 'Завершить' : 'Далее'}</button>
-            </div>
+            {confirmFinish ? <>
+              <h2 ref={currentHeading} tabIndex={-1} id={questionId} className="lesson-question">Завершить урок?</h2>
+              <p className="lesson-instruction">Заполнено заданий: {answered} из {total}. Вы можете дополнить ответы или перейти к результатам. Частичные ответы тоже пройдут проверку.</p>
+              <div className="lesson-actions">
+                <button type="button" className="lesson-secondary" disabled={pending}
+                  onClick={() => goTo(exercises.findIndex((item, i) => !hasAnswer(item, answers[i])))}>К незаполненному заданию</button>
+                <button type="button" className="lesson-primary" disabled={pending} onClick={finish}>
+                  {pending ? 'Проверяем…' : 'Завершить и проверить'}
+                </button>
+              </div>
+            </> : <>
+              <p className="lesson-category">{exerciseNames.get(exercise.type) ?? 'Упражнение'} · {step + 1} из {total}</p>
+              <h2 ref={currentHeading} tabIndex={-1} id={questionId} className="lesson-question">{exercise.question_text}</h2>
+              <p className="lesson-instruction">{exercise.instruction}</p>
+              <fieldset disabled={pending} aria-labelledby={questionId}>
+                <AnswerForm key={exercise.id} exercise={exercise} answer={answers[step]} onChange={changeAnswer} questionId={questionId} />
+              </fieldset>
+              <div className="lesson-actions">
+                <button type="button" className="lesson-secondary" disabled={step === 0 || pending}
+                  onClick={() => goTo(step - 1)}>Назад</button>
+                {canFinish ? (
+                  <button type="button" className="lesson-primary" disabled={pending} onClick={finish}>{pending ? 'Проверяем…' : 'Завершить урок'}</button>
+                ) : (
+                  <button type="button" className="lesson-primary" onClick={() => goTo(step + 1)}>Далее</button>
+                )}
+              </div>
+            </>}
+            {error && <p className="review-error" role="alert">{error} Ответы сохранены в этой вкладке.</p>}
           </article>
           <aside className="lesson-progress">
-            <h2>Ваш прогресс</h2>
-            <p>Заполнено заданий</p>
-            <strong className="lesson-progress-count">{answered} / {total}</strong>
+            <h2>Вопросы урока</h2>
+            <p aria-live="polite">Заполнено заданий: {answered} из {total}</p>
             <progress className="lesson-meter" aria-label="Заполнено заданий" max={total} value={answered} />
-            <p>Ответы сохраняются в этой вкладке до нового урока или перезагрузки. Автоматическая проверка пока не подключена.</p>
+            <nav className="question-numbers" aria-label="Перейти к вопросу">
+              {exercises.map((item, i) => {
+                const complete = hasAnswer(item, answers[i]);
+                return <button key={item.id} type="button" className={complete ? 'answered' : ''}
+                  aria-label={`Вопрос ${i + 1}, ${complete ? 'заполнен' : 'не заполнен'}`}
+                  aria-current={!confirmFinish && step === i ? 'step' : undefined} disabled={pending}
+                  onClick={() => goTo(i)}>
+                  {i + 1}{complete && <span className="number-check"><Icon name="check" size={10}/></span>}
+                </button>;
+              })}
+            </nav>
           </aside>
         </div>
       ) : (
         <div className="lesson-card lesson-complete">
-          <h2 ref={currentHeading} tabIndex={-1}>{total > 0 ? 'Просмотр завершён' : 'В модуле пока нет упражнений'}</h2>
-          {total > 0 && (
-            <>
-              <p>Заполнено заданий: {answered} из {total}.</p>
-              <progress className="lesson-meter" aria-label="Заполнено заданий" max={total} value={answered} />
-              <div className="lesson-actions">
-                <button className="lesson-secondary" type="button" onClick={() => {
-                  const firstEmpty = exercises.findIndex((item, index) => !hasAnswer(item, answers[index]));
-                  setStep(firstEmpty === -1 ? 0 : firstEmpty);
-                }}>{answered === total ? 'Посмотреть ответы' : 'К пропущенному заданию'}</button>
-                <button className="lesson-primary" type="button" onClick={onBack}>К материалу</button>
-              </div>
-            </>
-          )}
+          <h2 ref={currentHeading} tabIndex={-1}>В модуле пока нет упражнений</h2>
         </div>
       )}
     </section>
@@ -178,5 +269,6 @@ function LessonAttempt({ module, exercises, onBack }) {
 }
 
 export default function Lesson({ module, exercises, onBack }) {
+  // Новый ID модуля сбрасывает шаг, ответы и разбор предыдущего урока.
   return <LessonAttempt key={module.id} module={module} exercises={exercises} onBack={onBack} />;
 }

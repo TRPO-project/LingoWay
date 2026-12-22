@@ -30,7 +30,7 @@
 
 ## Запуск
 
-Для проверки через браузер заполните настройки провайдера в корневом `.env`, запустите `docker compose up -d --build` и откройте [страницу генерации](http://127.0.0.1:5173). Введите английский текст или импортируйте TXT, MD либо DOCX. Выберите параметры упражнений и запустите генерацию. Страница дождётся готовности материала и модуля, затем откроет задания. Ответы можно вводить в браузере. Оценивание ответов ученика на сервере пока не реализовано. [Локальный запуск интерфейса и API](../README.md#запуск)
+Для проверки через браузер заполните настройки провайдера в корневом `.env` и запустите `docker compose up -d --build`. На главной откройте вкладку «Генерация». Введите английский текст или импортируйте TXT, MD либо DOCX. Выберите параметры и создайте упражнения. В уроке можно переходить по номерам и менять ответы в любом порядке. После завершения появятся итог и разбор каждого задания. [Главная страница](http://127.0.0.1:5173/) · [Сразу к генерации](http://127.0.0.1:5173/generate) · [Локальный запуск](../README.md#запуск)
 
 Понадобятся Go версии из `backend/go.mod` и PostgreSQL. В проекте PostgreSQL запускается через Docker Compose; также можно указать уже работающую БД.
 
@@ -122,6 +122,7 @@ Invoke-RestMethod http://localhost:8080/api/health
 | `POST /api/materials/{material_id}/modules` | `202` и `Location` модуля. В теле `module` и `llm_request` |
 | `GET /api/modules/{module_id}` | `200` и модуль из этого процесса генерации, включая `status` и `material_id`. Для отсутствующего или созданного другим способом модуля возвращается `404` |
 | `GET /api/modules/{module_id}/exercises` | `200` и страница упражнений готового модуля |
+| `POST /api/modules/{module_id}/results` | `200` и разбор всех заданий готового модуля в порядке урока |
 | `POST /api/materials/extract` | `200` и текст загруженного файла для предварительного просмотра |
 | `GET /api/llm-requests/{request_id}` | `200` и состояние отдельной работы очереди. Дополнительный маршрут для диагностики и прежних клиентов |
 
@@ -280,6 +281,7 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | `413` | `MATERIAL_TOO_LARGE`, `REQUEST_TOO_LARGE` | Превышен размер текста, файла или тела запроса |
 | `415` | `UNSUPPORTED_MEDIA_TYPE`, `UNSUPPORTED_FILE_FORMAT` | Неподдерживаемый Content-Type либо расширение файла |
 | `422` | `INVALID_TEXT`, `INVALID_FILE`, `INVALID_INPUT`, `UNSUPPORTED_MATERIAL_KIND` | Неверные данные материала, файла или параметры генерации |
+| `422` | `INVALID_ANSWERS` | Пропущен массив ответов, указан чужой или повторный ID задания либо поле ответа не соответствует формату упражнения |
 | `503` | `SERVICE_UNAVAILABLE` | Недоступен сервис обработки или для новой работы отсутствуют ключи LLM |
 | `500` | `INTERNAL_ERROR` | Неизвестная внутренняя ошибка без подробностей БД или провайдера |
 
@@ -310,6 +312,8 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | Распакованный `word/document.xml` | 8 МиБ |
 | Число записей DOCX-архива | Не более 1024 |
 | Тело запроса генерации | 8 КиБ |
+| Тело запроса разбора урока | 4 МиБ |
+| Один открытый ответ | 10 000 кодовых точек Unicode |
 | Ответ HTTP провайдера при оценке CEFR | 64 КиБ |
 | Ответ HTTP провайдера при генерации упражнений | 512 КиБ |
 | Аренда работы | `LLM_TIMEOUT + 30s` по времени PostgreSQL |
@@ -346,15 +350,18 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | [`backend/internal/httpapi/router.go`](../backend/internal/httpapi/router.go) | Подключение маршрутов материалов и генерации в общем режиме |
 | [`backend/internal/httpapi/material_handlers.go`](../backend/internal/httpapi/material_handlers.go) | HTTP-ввод, вызов сервиса и предварительный импорт |
 | [`backend/internal/httpapi/material_http_responses.go`](../backend/internal/httpapi/material_http_responses.go) | DTO, известные коды и безопасные описания ошибок |
-| [`backend/internal/httpapi/module_generation_handlers.go`](../backend/internal/httpapi/module_generation_handlers.go) | Запуск генерации и выдача страниц упражнений |
+| [`backend/internal/httpapi/module_generation_handlers.go`](../backend/internal/httpapi/module_generation_handlers.go) | Запуск генерации, выдача страниц упражнений и приём ответов на урок |
+| [`backend/internal/httpapi/module_generation_responses.go`](../backend/internal/httpapi/module_generation_responses.go) | Публичные карточки модулей и упражнений |
 | [`backend/internal/materials/material_service.go`](../backend/internal/materials/material_service.go) | Создание материала и запроса, общий технический владелец, идемпотентность, чтение по ID |
 | [`backend/internal/materials/module_generation_service.go`](../backend/internal/materials/module_generation_service.go) | Создание модуля и запроса генерации, повтор POST и чтение готовых упражнений |
+| [`backend/internal/materials/module_results.go`](../backend/internal/materials/module_results.go) | Разбор готового урока по сохранённым ключам и правила проверки четырёх форматов |
 | [`backend/internal/materials/shared_material_owner.go`](../backend/internal/materials/shared_material_owner.go) | Поиск или создание общей служебной учётной записи внутри транзакции создания материала |
 | [`backend/internal/materials/text_validation.go`](../backend/internal/materials/text_validation.go) | Нормализация и проверка текста |
 | [`backend/internal/materials/text_import.go`](../backend/internal/materials/text_import.go) | Выбор формата и ограниченное чтение файла |
 | [`backend/internal/materials/docx_text_extractor.go`](../backend/internal/materials/docx_text_extractor.go) | Разбор ZIP/XML и извлечение основного текста Word |
 | [`backend/internal/materials/preparation_worker.go`](../backend/internal/materials/preparation_worker.go) | Получить работу, определить CEFR и сохранить итог |
 | [`backend/internal/materials/module_generation_worker.go`](../backend/internal/materials/module_generation_worker.go) | Получить работу, загрузить готовый текст и вызвать генерацию |
+| [`backend/internal/materials/llm_worker.go`](../backend/internal/materials/llm_worker.go) | Общий цикл воркеров, пауза между опросами очереди и завершение по сигналу отмены |
 | [`backend/internal/materials/llm_request_queue.go`](../backend/internal/materials/llm_request_queue.go) | Общие операции захвата, аренды, назначения повтора и завершения запроса |
 | [`backend/internal/materials/preparation_queue.go`](../backend/internal/materials/preparation_queue.go) | Транзакционное сохранение итога подготовки материала |
 | [`backend/internal/materials/module_generation_queue.go`](../backend/internal/materials/module_generation_queue.go) | Транзакционная публикация упражнений и итога генерации |
@@ -363,6 +370,7 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | [`backend/internal/generation/chat_completion_response.go`](../backend/internal/generation/chat_completion_response.go) | Ограниченное чтение и разбор ответа провайдера |
 | [`backend/internal/generation/exercise_generation_client.go`](../backend/internal/generation/exercise_generation_client.go) | Формирование запроса на генерацию |
 | [`backend/internal/generation/generated_exercises.go`](../backend/internal/generation/generated_exercises.go) | Распределение типов и проверка набора упражнений |
+| [`backend/internal/generation/generated_exercise_formats.go`](../backend/internal/generation/generated_exercise_formats.go) | Проверка полей, вариантов, пар и порядка слов в закрытых заданиях |
 | [`backend/internal/generation/generated_question.go`](../backend/internal/generation/generated_question.go) | Проверка отрывка, слов для подсказки и критериев открытого вопроса |
 | [`backend/internal/generation/prompts/prepare-material-v1.txt`](../backend/internal/generation/prompts/prepare-material-v1.txt) | Инструкция для ранее поставленных запросов |
 | [`backend/internal/generation/prompts/prepare-material-v2.txt`](../backend/internal/generation/prompts/prepare-material-v2.txt) | Критерии оценки A1–C2 для новых запросов |
@@ -382,6 +390,7 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | `ModuleGenerationService.CreateGeneratedModule(ctx, materialID, key, input)` | Создать модуль и запрос генерации либо вернуть прежнюю пару |
 | `ModuleGenerationService.GetGeneratedModuleByID(ctx, moduleID)` | Прочитать модуль из генерации и узнать его состояние |
 | `ModuleGenerationService.ListGeneratedModuleExercises(ctx, moduleID, limit, offset)` | Получить страницу упражнений готового модуля |
+| `ModuleGenerationService.CheckGeneratedModuleAnswers(ctx, moduleID, answers)` | Получить разбор по всем упражнениям готового модуля |
 | `PreparationWorker.RunUntilStopped` | Выполнять очередь до остановки приложения |
 | `PreparationWorker.ProcessNextPreparationRequest` | Обработать не больше одной работы |
 | `ChatCompletionClient.HasAPIKeys` | Проверить наличие ключей без сетевого вызова |
@@ -418,6 +427,7 @@ DTO не выдают `owner_user_id`, `source_text`, `object_key`, параме
 
 ```powershell
 go build ./...
+go test ./...
 go vet ./...
 ```
 
@@ -451,7 +461,7 @@ go vet ./...
 | Вопросы | `comprehension_question` | Открытый вопрос на понимание фактов из текста |
 | Вопросы | `reasoning_question` | Открытый вопрос, где нужно обосновать вывод по тексту |
 
-У открытого вопроса `content.format` равен `free_text`. В `content.context` ученик видит отрывок из материала, по которому отвечает своими словами. Воркер проверяет, что отрывок встречается в исходном материале. На сервере сохраняется `answer_key.rubric` с 1–10 непустыми критериями в `criteria` и необязательным примером ответа в `reference_answer`. Если модель добавила в `content.vocabulary` слова для подсказки, их должно быть ровно пять разных. В публичную выдачу ключ и объяснение не попадают. Этот модуль проверяет задания, сгенерированные моделью. Оценивание ответов ученика в его задачи не входит.
+У открытого вопроса `content.format` равен `free_text`. В `content.context` ученик видит отрывок из материала, по которому отвечает своими словами. Воркер проверяет, что отрывок встречается в исходном материале. На сервере сохраняется `answer_key.rubric` с 1–10 непустыми критериями в `criteria` и необязательным примером ответа в `reference_answer`. Если модель добавила в `content.vocabulary` слова для подсказки, их должно быть ровно пять разных. Критерии и пример ответа показываются ученику в разборе после завершения урока.
 
 Если PostgreSQL запущен через Compose, выполните эти команды из корня проекта, чтобы посмотреть ID тем. Можно выбрать строку с `slug = it`.
 
@@ -525,11 +535,40 @@ GET /api/modules/7/exercises?limit=1&offset=0 HTTP/1.1
 
 Поскольку `has_more` равно `true`, для следующей страницы отправьте `GET /api/modules/7/exercises?limit=1&offset=1`. В API возвращаются поля для показа ученику. Ключи `answer_key` и объяснения `explanation` хранятся на сервере. [Шаблоны](exercise-templates.json) · [Примеры](exercise-examples.json)
 
+### Завершение урока и разбор ответов
+
+Во время прохождения `GET /api/modules/{module_id}/exercises` возвращает только вопросы и содержимое заданий. При завершении интерфейс отправляет ответы в `POST /api/modules/{module_id}/results`. Сервер сверяет закрытые задания с сохранённым ключом. Дополнительный вызов LLM для проверки не требуется. Разбор доступен в текущей вкладке до нового урока или обновления страницы.
+
+В теле запроса передайте массив `answers`. Например, если ученик выбрал «algorithm» в приведённом выше упражнении, отправьте следующий JSON.
+
+```json
+{"answers":[{"exercise_id":101,"choice_id":"b"}]}
+```
+
+Для сопоставления передайте `pairs` с полями `left_id` и `right_id`, для сборки предложения — `token_ids` в выбранном порядке, для открытого вопроса — `text`. Пропущенные задания можно опустить. Сервер возвращает `items` в порядке урока. Каждый элемент содержит `exercise_id`, `status`, `answer_key` и `explanation`.
+
+| Статус | Что увидит ученик |
+|---|---|
+| `correct` | Закрытое задание решено верно. |
+| `incorrect` | Ответ расходится с ключом. В разборе можно сравнить свой ответ с правильным. |
+| `skipped` | Вопрос пропущен. Его решение тоже доступно для разбора. |
+| `self_review` | На открытый вопрос дан ответ. Ученик сверяет его с критериями и, при наличии, с примером. |
+
+Результаты вычисляются для готового модуля в общем режиме. Сервер не записывает попытку в профиль пользователя.
+
+Пустой массив `answers: []` означает пропуск всего урока. Для заполненного задания допустимо только поле, соответствующее его формату. Повторный или неизвестный `exercise_id`, поле другого формата, повторное использование элемента в сопоставлении или токена в порядке слов делают запрос невалидным. Допустимый неполный набор пар или токенов получает `incorrect`. Для порядка слов сервер сравнивает последовательность надписей, поэтому разные токены с одинаковым текстом равнозначны. Непустой открытый ответ длиной до 10 000 кодовых точек получает `self_review`. [Проверка ответов](../backend/internal/materials/module_results.go).
+
 ## Пример полного сценария в PowerShell
 
-Запустите сервер и узнайте ID существующей темы. Выполните блок в одной сессии PowerShell. Для другого порта укажите свой `$baseUrl`. Чтобы взять текст из файла, подставьте в `$materialText` поле `text` из результата импорта. [Запуск](#запуск) · [Как посмотреть темы](#генерация-упражнений-и-вопросов) · [Импорт файла](#предварительный-импорт-файла)
+Запустите сервер с настроенным LLM и узнайте ID существующей темы. Выполните блок в одной сессии PowerShell. Для другого порта укажите свой `$baseUrl`. Чтобы взять текст из файла, подставьте в `$materialText` поле `text` из результата импорта. Сценарий проверяет создание материала и модуля, чтение упражнений по страницам и разбор урока с пропущенными ответами. [Запуск](#запуск) · [Как посмотреть темы](#генерация-упражнений-и-вопросов) · [Импорт файла](#предварительный-импорт-файла)
 
 ```powershell
+$baseUrl = 'http://localhost:8080'
+$localHttpOptions = @{}
+if (([uri]$baseUrl).IsLoopback -and (Get-Command Invoke-WebRequest).Parameters.ContainsKey('NoProxy')) {
+    $localHttpOptions.NoProxy = $true
+}
+
 function Send-ResourcePost([string]$Uri, [hashtable]$Data, [string]$Key) {
     $request = @{
         Uri = $Uri
@@ -541,7 +580,8 @@ function Send-ResourcePost([string]$Uri, [hashtable]$Data, [string]$Key) {
         UseBasicParsing = $true
         ErrorAction = 'Stop'
     }
-    $response = Invoke-WebRequest @request
+    $response = Invoke-WebRequest @request @localHttpOptions
+    if ($response.StatusCode -ne 202) { throw "Ожидался HTTP 202 для $Uri" }
     $location = $response.Headers['Location'] | Select-Object -First 1
     if (-not $location) { throw "Сервер не вернул Location для $Uri" }
     return [uri]::new([uri]$Uri, [string]$location).AbsoluteUri
@@ -550,7 +590,7 @@ function Send-ResourcePost([string]$Uri, [hashtable]$Data, [string]$Key) {
 function Wait-ReadyResource([string]$Uri) {
     $deadline = [DateTimeOffset]::UtcNow.AddMinutes(5)
     while ([DateTimeOffset]::UtcNow -lt $deadline) {
-        $resource = Invoke-RestMethod -Uri $Uri -TimeoutSec 10 -ErrorAction Stop
+        $resource = Invoke-RestMethod -Uri $Uri -TimeoutSec 10 -ErrorAction Stop @localHttpOptions
         switch ($resource.status) {
             'ready' { return $resource }
             'failed' {
@@ -564,10 +604,9 @@ function Wait-ReadyResource([string]$Uri) {
     throw "Время ожидания истекло. Повторите чтение по адресу $Uri"
 }
 
-$baseUrl = 'http://localhost:8080'
 $topicId = [long](Read-Host 'Введите ID существующей темы')
 if ($topicId -lt 1) { throw 'ID темы должен быть положительным числом.' }
-$materialText = 'Every Tuesday, Nina visits the library after school. She borrows one book and returns it the following week. She likes the library because it is quiet.'
+$materialText = 'Every Tuesday, Nina visits the library after school. She borrows one book and returns it the following week. A librarian helps her find stories about animals. Last month Nina joined a reading club. She likes the library because it is quiet and she can talk about books with her friends.'
 $materialData = @{ kind = 'text'; title = 'Library visit'; text = $materialText }
 $materialKey = [guid]::NewGuid().ToString()
 $materialUrl = Send-ResourcePost "$baseUrl/api/materials" $materialData $materialKey
@@ -579,8 +618,11 @@ $moduleData = @{
     title = 'Library practice'
     topic_id = $topicId
     difficulty = $material.level
-    count = 4
-    types = @('vocabulary_gap', 'grammar_word_order', 'comprehension_question', 'reasoning_question')
+    count = 5
+    types = @(
+        'vocabulary_gap', 'vocabulary_matching_translation', 'grammar_word_order',
+        'comprehension_question', 'reasoning_question'
+    )
 }
 $moduleKey = [guid]::NewGuid().ToString()
 $moduleUrl = Send-ResourcePost "$materialUrl/modules" $moduleData $moduleKey
@@ -588,12 +630,26 @@ Write-Host "Модуль — $moduleUrl"
 $module = Wait-ReadyResource $moduleUrl
 $module | Select-Object id, material_id, status, exercise_count
 
-$offset = 0
+$exerciseIds = @()
 do {
-    $page = Invoke-RestMethod -Uri "$moduleUrl/exercises?limit=2&offset=$offset" -TimeoutSec 10 -ErrorAction Stop
+    $page = Invoke-RestMethod -Uri "$moduleUrl/exercises?limit=2&offset=$($exerciseIds.Count)" -TimeoutSec 10 -ErrorAction Stop @localHttpOptions
+    foreach ($exercise in $page.items) {
+        if ($exercise.PSObject.Properties.Name -contains 'answer_key') {
+            throw 'В списке упражнений найден ключ ответа.'
+        }
+        $exerciseIds += $exercise.id
+    }
     $page.items | ConvertTo-Json -Depth 10
-    $offset += $page.limit
 } while ($page.has_more)
+if ($exerciseIds.Count -ne $moduleData.count) { throw 'Получен неполный список упражнений.' }
+
+$review = Invoke-RestMethod -Uri "$moduleUrl/results" -Method Post `
+    -ContentType 'application/json' -Body '{"answers":[]}' -TimeoutSec 10 -ErrorAction Stop @localHttpOptions
+if (($review.items.exercise_id -join ',') -ne ($exerciseIds -join ',') -or
+    @($review.items | Where-Object { $_.status -ne 'skipped' }).Count -gt 0) {
+    throw 'Разбор должен вернуть все пропущенные задания в порядке урока.'
+}
+$review.items | Select-Object exercise_id, status, explanation
 ```
 
 При обрыве связи во время POST в той же сессии повторите строку с `Send-ResourcePost` для этого этапа. Переменные сохраняют прежнее тело и ключ. Если истекло время ожидания готовности, повторите строку с `Wait-ReadyResource` для уже известного адреса. Повтор блока с самого начала создаст новые ключи.

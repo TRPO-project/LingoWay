@@ -164,7 +164,7 @@ func loadGeneratedModuleReplay(transaction *gorm.DB, materialID int64, input Cre
 	return nil
 }
 
-// Обе ручки чтения показывают только модули, созданные через генерацию по материалу.
+// Общие маршруты работают только с модулями, созданными через генерацию по материалу.
 func sharedGenerationRequests(db *gorm.DB) *gorm.DB {
 	return db.Model(&llm.LLMRequest{}).
 		Where("module_id = modules.id AND operation = ? AND prompt_version IN ?", models.LLMGenerateModule,
@@ -174,6 +174,18 @@ func sharedGenerationRequests(db *gorm.DB) *gorm.DB {
 func sharedGeneratedModules(db *gorm.DB) *gorm.DB {
 	return db.Model(&topics.Module{}).Where("modules.material_id IS NOT NULL").
 		Where("EXISTS (?)", sharedGenerationRequests(db).Select("1"))
+}
+
+// loadReadyGeneratedModule фиксирует строку готового модуля до конца транзакции.
+// Список упражнений и разбор используют одну проверку доступности и готовности.
+func loadReadyGeneratedModule(tx *gorm.DB, moduleID int64, module *topics.Module) error {
+	if err := sharedGeneratedModules(tx).Clauses(clause.Locking{Strength: "SHARE"}).First(module, moduleID).Error; err != nil {
+		return mapDatabaseNotFoundError(err)
+	}
+	if module.Status != models.ModuleReady {
+		return ErrGeneratedModuleNotReady
+	}
+	return nil
 }
 
 // GetGeneratedModuleByID читает состояние по адресу модуля, включая результат фоновой работы.
@@ -213,11 +225,8 @@ func (service *ModuleGenerationService) ListGeneratedModuleExercises(ctx context
 	var module topics.Module
 	exercises := make([]topics.Exercise, 0)
 	err := service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		if err := sharedGeneratedModules(transaction).Clauses(clause.Locking{Strength: "SHARE"}).First(&module, moduleID).Error; err != nil {
-			return mapDatabaseNotFoundError(err)
-		}
-		if module.Status != models.ModuleReady {
-			return ErrGeneratedModuleNotReady
+		if err := loadReadyGeneratedModule(transaction, moduleID, &module); err != nil {
+			return err
 		}
 		return transaction.Select("id", "module_id", "position", "type", "instruction", "question_text", "content").
 			Where("module_id = ?", module.ID).Order("position ASC").Limit(limit).Offset(offset).Find(&exercises).Error

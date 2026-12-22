@@ -24,15 +24,16 @@ fieldset:disabled { opacity: .7; }
 .topbar { background: #fff; border-bottom: 1px solid var(--line); }
 .topbar-inner, .workspace { width: min(1160px, calc(100% - 88px)); margin: 0 auto; }
 .topbar-inner { min-height: 72px; display: flex; align-items: stretch; gap: 52px; }
-.brand { display: flex; align-items: center; padding: 0; background: none; font-weight: 750; font-size: 23px; letter-spacing: -1.3px; }
+.brand { display: flex; align-items: center; padding: 0; color: var(--ink); text-decoration: none; font-weight: 750; font-size: 23px; letter-spacing: -1.3px; }
 .brand > span:last-child { color: var(--accent); }
 .brand-icon { position: relative; width: 35px; height: 34px; margin-right: 9px; border-radius: 10px; background: var(--accent); transform: rotate(-4deg); }
 .brand-icon i { position: absolute; top: 9px; left: 7px; width: 10px; height: 16px; background: #fff; border-radius: 2px 3px 1px 2px; transform: skewY(15deg); }
 .brand-icon i + i { left: 18px; transform: skewY(-15deg); background: #dedeff; }
-nav { display: flex; gap: 29px; }
-nav button { border-bottom: 2px solid transparent; background: none; padding: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
-nav button[aria-current] { color: var(--accent-dark); border-color: var(--accent); }
-nav button:disabled { color: #737b8c; }
+.main-nav { display: flex; gap: 29px; }
+.main-nav > * { display: inline-flex; align-items: center; border-bottom: 2px solid transparent; padding: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.main-nav a:hover, .main-nav a:focus-visible { color: var(--accent-dark); }
+.main-nav [aria-current] { color: var(--accent-dark); border-color: var(--accent); }
+.main-nav [aria-disabled] { color: #737b8c; }
 .connection { margin: auto 0 auto auto; display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; font-weight: 600; color: #535c70; }
 .connection i { width: 7px; height: 7px; border-radius: 50%; background: #929aad; }
 .connection.online i { background: #30866b; }
@@ -167,8 +168,8 @@ input[type=checkbox], input[type=radio], progress { accent-color: var(--accent);
   .topbar-inner { min-height: 88px; align-items: center; flex-wrap: wrap; gap: 0; padding-top: 8px; }
   .brand { font-size: 21px; }
   .brand-icon { transform: scale(.88) rotate(-4deg); margin-right: 4px; }
-  nav { order: 1; width: 100%; gap: 20px; align-self: stretch; }
-  nav button { height: 38px; font-size: 13px; }
+  .main-nav { order: 1; width: 100%; gap: 20px; align-self: stretch; }
+  .main-nav > * { height: 38px; font-size: 13px; }
   .connection { font-size: 11px; min-height: 26px; }
   .workspace { padding-top: 18px; }
   .intro { min-height: 128px; padding: 22px 18px; }

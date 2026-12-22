@@ -1,0 +1,72 @@
+.lesson .question-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.question-numbers button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #c8cedc;
+  border-radius: 50%;
+  background: white;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.question-numbers button.answered {
+  border-color: #a6a1e4;
+  background: #eeedff;
+  color: var(--accent-dark);
+}
+
+.question-numbers button[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.question-numbers button:hover:not(:disabled) { box-shadow: 0 0 0 2px #b8b6f4; }
+.number-check {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--accent-dark);
+  color: white;
+}
+
+.lesson-review { display: grid; gap: 14px; margin-top: 22px; }
+.lesson-review > button { justify-self: start; }
+.result-summary h2, .review-title { margin: 0; font-size: 23px; letter-spacing: -.035em; }
+.review-title { margin-top: 12px; }
+.result-score { margin: 14px 0 0; }
+.result-score strong { display: block; margin-top: 4px; font-size: 25px; color: var(--accent-dark); }
+.result-counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 0; }
+.result-counts > div { display: inline-flex; align-items: baseline; gap: 7px; }
+.result-counts dt { color: var(--muted); font-size: 14px; }
+.result-counts dd { margin: 0; font-weight: 650; }
+.result-summary .lesson-instruction { margin: 14px 0 0; }
+.review-card-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.result-status { border-radius: 20px; padding: 4px 10px; font-size: 12px; font-weight: 650; }
+.result-status.correct { background: #e2f5ec; color: #216749; }
+.result-status.incorrect { background: #fce9eb; color: #973b48; }
+.result-status.skipped { background: #f0f1f5; color: #565e73; }
+.result-status.self_review { background: #efedff; color: var(--accent-dark); }
+.review-card h3 { margin: 14px 0; font-size: 20px; line-height: 1.4; }
+.review-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; }
+.review-answers > div { padding: 12px 14px; border-radius: 8px; background: #f6f7fb; }
+.review-answers dt, .review-detail h4 { margin: 0 0 5px; font-size: 13px; font-weight: 650; color: var(--muted); }
+.review-answers dd, .review-detail p { margin: 0; line-height: 1.6; white-space: pre-wrap; }
+.review-detail { margin-top: 15px; }
+.review-detail ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+.review-error { margin: 14px 0 0; color: #943944; line-height: 1.5; }

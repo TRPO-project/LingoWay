@@ -11,6 +11,8 @@ import (
 
 var jwtSecret = os.Getenv("JWT_SECRET")
 
+// Claims переносит ID и роль на момент выдачи токена. В защищённых маршрутах
+// middleware.ActiveUser сверяет учётную запись с БД и подставляет текущую роль.
 type Claims struct {
 	UserID int64          `json:"user_id"`
 	Role   users.UserRole `json:"role"`
@@ -25,6 +27,7 @@ func getSecretKey() []byte {
 	return []byte(secret)
 }
 
+// GenerateToken выдаёт подписанный HS256 токен входа сроком на 24 часа.
 func GenerateToken(user users.User) (string, error) {
 	claims := Claims{
 		UserID: user.ID,
@@ -39,6 +42,7 @@ func GenerateToken(user users.User) (string, error) {
 	return token.SignedString(getSecretKey())
 }
 
+// ParseToken проверяет подпись HMAC и стандартные поля JWT.
 func ParseToken(tokenString string) (*Claims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {

@@ -6,6 +6,7 @@ export default function MaterialEditor({ title, setTitle, text, setText, disable
   const [mode, setMode] = useState('text');
   const [dragging, setDragging] = useState(false);
   const picker = useRef(null);
+  // Счётчик и серверный лимит используют кодовые точки Unicode.
   const length = Array.from(text).length;
 
   function pickFile(file) {

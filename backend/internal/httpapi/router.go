@@ -16,12 +16,13 @@ import (
 type RouterOptions struct {
 	// MaterialService выполняет операции в общем режиме без проверки владельца.
 	MaterialService MaterialPreparationService
-	// ModuleGenerationService создаёт модули из материалов и читает готовые упражнения.
+	// ModuleGenerationService создаёт модули из материалов, выдаёт упражнения и проверяет ответы.
 	ModuleGenerationService ModuleGenerationService
 }
 
-// NewRouter подключает авторизацию и общие маршруты работы с материалами и генерацией.
-// Без options доступны health и предварительное извлечение текста из файла.
+// NewRouter подключает маршруты авторизации, каталога, администрирования и генерации.
+// Без options обработчики чтения и генерации материалов возвращают HTTP 503.
+// Предварительное извлечение текста из файла выполняется без этих сервисов.
 func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	router := gin.Default()
 	// Не доверяем переданному клиентом X-Forwarded-For. При появлении обратного
@@ -85,6 +86,7 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	materialAPI.POST("/materials/:material_id/modules", moduleHandlers.createGeneratedModule)
 	materialAPI.GET("/modules/:module_id", moduleHandlers.getGeneratedModuleByID)
 	materialAPI.GET("/modules/:module_id/exercises", moduleHandlers.listGeneratedModuleExercises)
+	materialAPI.POST("/modules/:module_id/results", moduleHandlers.checkGeneratedModuleAnswers)
 
 	return router
 }

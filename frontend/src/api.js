@@ -5,8 +5,8 @@ const modulePath = /^\/api\/modules\/[1-9]\d*$/;
 const pollIntervalMs = 2000;
 const pollTimeoutMs = 5 * 60 * 1000;
 
-function apiError(code, message) {
-  return Object.assign(new Error(message), { code });
+function apiError(code, message, status) {
+  return Object.assign(new Error(message), { code, status });
 }
 
 function invalidResponse() {
@@ -28,6 +28,7 @@ async function requestJSON(path, options = {}) {
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
     const response = await fetch(path, { ...options, signal, cache: 'no-store', mode: 'same-origin' });
+    if (response.status === 204) return { data: null, response };
     const body = await response.text();
     let data;
     try {
@@ -37,7 +38,8 @@ async function requestJSON(path, options = {}) {
     }
     if (!response.ok) {
       throw apiError(data?.error?.code || `HTTP_${response.status}`,
-        data?.error?.message || `Сервис недоступен (HTTP ${response.status}).`);
+        data?.error?.message || (typeof data?.error === 'string' ? data.error : `Ошибка API (HTTP ${response.status}).`),
+        response.status);
     }
     return { data, response };
   } catch (error) {
@@ -46,6 +48,16 @@ async function requestJSON(path, options = {}) {
     if (error instanceof TypeError) throw apiError('NETWORK_ERROR', 'Не удалось связаться с сервером. Проверьте подключение.');
     throw error;
   }
+}
+
+export async function accountRequest(path, { token, method = 'GET', body, signal } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const { data } = await requestJSON(`/api${path}`, {
+    method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal,
+  });
+  return data;
 }
 
 export async function checkHealth({ signal } = {}) {
@@ -68,7 +80,7 @@ export async function extractMaterialFile(file, { signal } = {}) {
   return data;
 }
 
-async function createResource(path, payload, expectedPath, { key, signal }) {
+async function createResource(path, payload, expectedPath, { key, signal, onAccepted }) {
   if (!key) throw apiError('MISSING_REQUEST_KEY', 'Для создания ресурса нужен ключ запроса.');
   const options = {
     method: 'POST',
@@ -87,6 +99,7 @@ async function createResource(path, payload, expectedPath, { key, signal }) {
   }
   const location = result.response.headers.get('Location');
   if (result.response.status !== 202 || !expectedPath.test(location)) throw invalidResponse();
+  onAccepted?.(result.data?.llm_request);
   return location;
 }
 
@@ -146,6 +159,8 @@ export async function getExercises(moduleUrl, { signal } = {}) {
   const exercises = [];
   const limit = 20;
   while (true) {
+    // Смещение равно числу собранных заданий, чтобы продолжить с первого
+    // непрочитанного элемента даже при неполной странице ответа.
     const { data } = await requestJSON(`${moduleUrl}/exercises?limit=${limit}&offset=${exercises.length}`, { signal });
     if (!Array.isArray(data?.items) || data.offset !== exercises.length || typeof data.has_more !== 'boolean') {
       throw invalidResponse();
@@ -154,4 +169,17 @@ export async function getExercises(moduleUrl, { signal } = {}) {
     if (!data.has_more) return exercises;
     if (!data.items.length) throw invalidResponse();
   }
+}
+
+export async function submitModuleResults(moduleId, answers, { signal } = {}) {
+  const moduleUrl = `/api/modules/${moduleId}`;
+  if (!modulePath.test(moduleUrl)) throw invalidResponse();
+  const { data } = await requestJSON(`${moduleUrl}/results`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answers }),
+    signal,
+  });
+  if (!Array.isArray(data?.items)) throw invalidResponse();
+  return data.items;
 }

@@ -1,6 +1,6 @@
 -- Дополнительные гарантии PostgreSQL для моделей GORM.
 -- Источник структуры и имён: docs/schema.sql (общая схема v0.2).
--- Файл выполняется ПОСЛЕ AutoMigrate всех семи таблиц, в транзакции вызывающего Go-кода.
+-- Файл выполняется после AutoMigrate внутри транзакции миграции.
 -- Сначала создаются составные UNIQUE, затем CHECK и FK, затем индексы и триггеры.
 -- Сохраняем точные имена bootstrap: повторный запуск не дублирует его ограничения.
 -- При изменении схемы синхронизируйте docs/schema.sql, модели и этот файл.
@@ -330,6 +330,7 @@ BEGIN
             RAISE EXCEPTION 'only a teacher or admin can create a public module';
         END IF;
     END IF;
+    -- Публикация идёт после вставки упражнений и проверяет весь набор модуля.
     IF NEW.status = 'ready' THEN
         SELECT count(*) INTO exercise_count FROM public.exercises WHERE module_id = NEW.id;
         IF exercise_count < 2 THEN RAISE EXCEPTION 'module requires at least two exercises'; END IF;
