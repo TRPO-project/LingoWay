@@ -1,5 +1,17 @@
 # Подготовка материала и пробная генерация заданий
 
+## Проверка внешнего провайдера 22 декабря 2026 года
+
+Клиент [ChatCompletionClient](../backend/internal/generation/chat_completion_client.go) отправил два запроса без повторов. В вымышленном тексте Нора поехала в библиотеку за книгой о птицах, чтобы подготовить школьный проект. Первый запрос с `prepare-material-v2` вернул уровень A2. Второй с `generate-module-v2` создал три упражнения. Валидатор принял все три.
+
+| Тип | Вопрос |
+|---|---|
+| `vocabulary_gap` | Nora needed a book about birds for her school project, so she went to the library to ___ one. |
+| `grammar_tense` | Last Saturday, Nora ___ her bike to the small library near the river. |
+| `comprehension_question` | Why did Nora go to the small library near the river last Saturday? |
+
+Этот прогон проверяет вызов провайдера и разбор ответа в Go. Все девять типов, сбои провайдера, обработка очереди и сохранение проверяются отдельно с локальным HTTP-сервером. [Карта тестов](AI_TASKS.md).
+
 ## Сквозная проверка 25 ноября 2026 года
 
 Проверка прошла через HTTP API LingoWay, фоновые обработчики и отдельную базу PostgreSQL. Локальный HTTP-сервер в роли провайдера возвращал заранее заданный уровень B1 и задания из [примеров проекта](exercise-examples.json). Такой прогон проверяет поведение приложения. Качество формулировок модели оценивалось отдельно в пробах ниже.
