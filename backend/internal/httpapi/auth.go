@@ -4,11 +4,14 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"lingoway/internal/auth"
+	"lingoway/internal/materials"
 	"lingoway/internal/models/users"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgconn"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -47,6 +50,11 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	cleanEmail := strings.ToLower(strings.TrimSpace(req.Email))
 	cleanName := strings.TrimSpace(req.Name)
+	if cleanEmail == materials.SharedMaterialOwnerEmail || cleanName == "" || utf8.RuneCountInString(cleanName) > 100 ||
+		utf8.RuneCountInString(cleanEmail) > 320 || len(req.Password) > 72 {
+		writeAPIError(c, http.StatusBadRequest, "INVALID_INPUT", "Проверьте имя (до 100 символов), email и длину пароля (до 72 байт).")
+		return
+	}
 
 	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -62,7 +70,12 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	}
 
 	if err := h.db.WithContext(c.Request.Context()).Create(&newUser).Error; err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "User with this email already exists"})
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			c.JSON(http.StatusConflict, gin.H{"error": "User with this email already exists"})
+		} else {
+			writeAPIError(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Не удалось создать учётную запись.")
+		}
 		return
 	}
 

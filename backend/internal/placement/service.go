@@ -19,7 +19,8 @@ const (
 	QuestionSourceBank           = "placement_bank"
 	QuestionSourceCourseExercise = "course_exercise"
 
-	maxAnswerIDsInFinish = 100
+	// Ограничение placement_sessions.total_questions в PostgreSQL.
+	maxAnswerIDsInFinish = 30
 )
 
 var (
@@ -507,7 +508,11 @@ func (s *Service) FinishWithAnswerIDs(ctx context.Context, userID int64, answerI
 			Select("a.id, a.user_id, a.exercise_id, e.module_id, a.status, a.is_correct, m.difficulty").
 			Joins("JOIN exercises AS e ON e.id = a.exercise_id").
 			Joins("JOIN modules AS m ON m.id = e.module_id").
-			Where("a.id IN ?", answerIDs).
+			// Старый контракт допускает только системный модуль теста. Свои
+			// упражнения ученик может проходить повторно с открытым разбором.
+			Where("a.user_id = ? AND a.id IN ?", userID, answerIDs).
+			Where("m.created_by_user_id IS NULL AND m.material_id IS NULL").
+			Where("m.visibility = ? AND m.status = ?", models.VisibilityPublic, models.ModuleReady).
 			Scan(&rows).Error; err != nil {
 			return fmt.Errorf("load placement answers: %w", err)
 		}

@@ -20,12 +20,12 @@ import (
 )
 
 // MaterialPreparationService описывает только нужные HTTP-слою операции подготовки материала.
-// В текущем общем режиме методы не получают пользователя и не проверяют владельца.
+// Авторизованный пользователь передаётся через контекст после проверки в БД.
 type MaterialPreparationService interface {
 	// CreateTextMaterialAndQueuePreparation атомарно сохраняет источник и запрос очереди либо возвращает
 	// ранее созданную пару для того же ключа идемпотентности и того же ввода.
 	CreateTextMaterialAndQueuePreparation(ctx context.Context, idempotencyKey string, input materials.CreateTextMaterialInput) (*llm.Material, *llm.LLMRequest, error)
-	// GetMaterialByID читает материал по ID без ограничения по владельцу.
+	// GetMaterialByID ограничивает чтение текущим владельцем.
 	GetMaterialByID(ctx context.Context, materialID int64) (*llm.Material, error)
 	// GetLLMRequestByID возвращает состояние фонового запроса по ID.
 	GetLLMRequestByID(ctx context.Context, requestID int64) (*llm.LLMRequest, error)
@@ -62,7 +62,7 @@ func (handler materialHTTPHandler) createTextMaterial(requestContext *gin.Contex
 		return
 	}
 	// Ключ приводится к одной форме: регистр шестнадцатеричных символов не должен
-	// создавать разные запросы. Технического владельца для БД назначает сервис;
+	// создавать разные запросы. Владельца для БД назначает сервис,
 	// HTTP-запрос не принимает owner_user_id или другие служебные поля.
 	material, llmRequest, err := handler.materialPreparationService.CreateTextMaterialAndQueuePreparation(requestContext.Request.Context(), strings.ToLower(idempotencyKey), materialInput)
 	if err != nil {
@@ -95,7 +95,7 @@ func normalizeAndValidateMaterialHTTPInput(requestContext *gin.Context, material
 	return materialInput, true
 }
 
-// getMaterialByID выдаёт материал в общем режиме: проверка пользователя отключена.
+// getMaterialByID возвращает только доступный текущему владельцу материал.
 func (handler materialHTTPHandler) getMaterialByID(requestContext *gin.Context) {
 	if handler.materialPreparationService == nil {
 		writeMaterialServiceError(requestContext, materials.ErrMaterialPreparationUnavailable)
@@ -113,7 +113,7 @@ func (handler materialHTTPHandler) getMaterialByID(requestContext *gin.Context) 
 	requestContext.JSON(http.StatusOK, newMaterialResponse(material))
 }
 
-// getLLMRequestByID выдаёт состояние обработки по ID без проверки пользователя.
+// getLLMRequestByID выдаёт состояние обработки по ID в пределах текущего владельца.
 func (handler materialHTTPHandler) getLLMRequestByID(requestContext *gin.Context) {
 	if handler.materialPreparationService == nil {
 		writeMaterialServiceError(requestContext, materials.ErrMaterialPreparationUnavailable)

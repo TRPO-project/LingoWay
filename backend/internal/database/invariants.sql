@@ -4,7 +4,7 @@
 -- Сначала создаются составные UNIQUE, затем CHECK и FK, затем индексы и триггеры.
 -- Сохраняем точные имена bootstrap: повторный запуск не дублирует его ограничения.
 -- При изменении схемы синхронизируйте docs/schema.sql, модели и этот файл.
--- Уже существующие ограничения не заменяются: их изменение требует отдельной миграции.
+-- Изменение установленного ограничения требует явной миграции, как у answers_status_check.
 -- PK, NOT NULL и уникальность topics.slug обслуживает GORM; вычисляемый
 -- answers.is_correct создаёт Go-миграция. Здесь нет внешних BEGIN/COMMIT.
 -- SQL использует возможности PostgreSQL 16; PG18 NOT NULL constraints не экспортируются.
@@ -15,6 +15,14 @@ DO $$
 DECLARE
     constraint_record record;
 BEGIN
+    -- Старый CHECK разрешал только pending/checked/failed. Обновляем его
+    -- один раз, в той же транзакции, что и установка новых ограничений.
+    IF EXISTS (SELECT 1 FROM pg_constraint
+               WHERE conrelid = 'public.answers'::regclass
+                 AND conname = 'answers_status_check'
+                 AND pg_get_constraintdef(oid) NOT LIKE '%self_review%') THEN
+        ALTER TABLE public.answers DROP CONSTRAINT answers_status_check;
+    END IF;
     FOR constraint_record IN
         SELECT * FROM (VALUES
         (1, 'answers', 'answers_id_user_id_key',
@@ -40,7 +48,7 @@ BEGIN
         (11, 'answers', 'answers_score_check',
             $ddl$CHECK (score >= 0::numeric AND score <= 1::numeric)$ddl$),
         (12, 'answers', 'answers_status_check',
-            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'checked'::text, 'failed'::text]))$ddl$),
+            $ddl$CHECK (status = ANY (ARRAY['pending'::text, 'checked'::text, 'failed'::text, 'self_review'::text, 'skipped'::text]))$ddl$),
         (13, 'exercises', 'exercises_answer_key_check',
             $ddl$CHECK (jsonb_typeof(answer_key) = 'object'::text)$ddl$),
         (14, 'exercises', 'exercises_content_check',
@@ -259,7 +267,7 @@ BEGIN
             OR NEW.response IS DISTINCT FROM OLD.response OR NEW.request_key <> OLD.request_key THEN
             RAISE EXCEPTION 'submitted response is immutable; submit a new answer';
         END IF;
-        IF OLD.status = 'checked' AND NEW IS DISTINCT FROM OLD THEN
+        IF OLD.status IN ('checked', 'skipped', 'self_review') AND NEW IS DISTINCT FROM OLD THEN
             RAISE EXCEPTION 'checked answer is immutable';
         END IF;
         RETURN NEW;

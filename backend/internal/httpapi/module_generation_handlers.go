@@ -123,7 +123,15 @@ func (handler moduleGenerationHTTPHandler) checkGeneratedModuleAnswers(requestCo
 		writeModuleJSONError(requestContext, err)
 		return
 	}
-	items, err := handler.service.CheckGeneratedModuleAnswers(requestContext.Request.Context(), moduleID, input.Answers)
+	ctx := requestContext.Request.Context()
+	if key := requestContext.GetHeader("Idempotency-Key"); key != "" {
+		if !idempotencyKeyPattern.MatchString(key) {
+			writeAPIError(requestContext, http.StatusBadRequest, "INVALID_IDEMPOTENCY_KEY", "Укажите UUID в заголовке Idempotency-Key.")
+			return
+		}
+		ctx = materials.WithAttemptKey(ctx, key)
+	}
+	items, err := handler.service.CheckGeneratedModuleAnswers(ctx, moduleID, input.Answers)
 	if err != nil {
 		writeModuleGenerationServiceError(requestContext, err)
 		return

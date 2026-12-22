@@ -68,9 +68,11 @@ const (
 type AnswerStatus string
 
 const (
-	AnswerPending AnswerStatus = "pending"
-	AnswerChecked AnswerStatus = "checked"
-	AnswerFailed  AnswerStatus = "failed"
+	AnswerPending    AnswerStatus = "pending"
+	AnswerChecked    AnswerStatus = "checked"
+	AnswerFailed     AnswerStatus = "failed"
+	AnswerSelfReview AnswerStatus = "self_review"
+	AnswerSkipped    AnswerStatus = "skipped"
 )
 
 // LLMOperation задаёт единственную целевую сущность каждого запроса к LLM.

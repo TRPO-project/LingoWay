@@ -38,8 +38,8 @@ type CEFRLevelDetector interface {
 	ModelName() string
 }
 
-// CreateTextMaterialInput содержит поля POST /api/materials. Пользователь не передаётся:
-// модуль работает в общем режиме. Поле SourceText в HTTP-контракте называется text.
+// CreateTextMaterialInput содержит поля POST /api/materials. Пользователь определяется
+// из контекста запроса. Поле SourceText в HTTP-контракте называется text.
 type CreateTextMaterialInput struct {
 	Title      string              `json:"title"`
 	Kind       models.MaterialKind `json:"kind"`
@@ -47,8 +47,8 @@ type CreateTextMaterialInput struct {
 	TopicID    *int64              `json:"topic_id,omitempty"`
 }
 
-// MaterialService сохраняет общие материалы и защищает от повторного создания.
-// Чтение выполняется по ID без проверки пользователя. Уровень определяет PreparationWorker.
+// MaterialService сохраняет материалы и защищает от повторного создания в рамках
+// одного владельца. Уровень определяет PreparationWorker.
 type MaterialService struct {
 	database      *gorm.DB
 	levelDetector CEFRLevelDetector
@@ -77,11 +77,13 @@ func (service *MaterialService) CreateTextMaterialAndQueuePreparation(ctx contex
 	var material llm.Material
 	var preparationRequest llm.LLMRequest
 	err = service.database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		// Схема требует владельца для внешних ключей. Сервер назначает общую
-		// служебную запись сам; это не проверка личности отправителя запроса.
-		ownerUserID, err := findOrCreateSharedMaterialOwner(transaction)
-		if err != nil {
-			return err
+		ownerUserID := requestUserID(ctx)
+		if ownerUserID <= 0 {
+			guestID, err := findOrCreateSharedMaterialOwner(transaction)
+			if err != nil {
+				return err
+			}
+			ownerUserID = guestID
 		}
 		if err := lockMaterialCreationByIdempotencyKey(transaction, ownerUserID, idempotencyKey); err != nil {
 			return err
@@ -126,8 +128,8 @@ func (service *MaterialService) CreateTextMaterialAndQueuePreparation(ctx contex
 	return &material, &preparationRequest, nil
 }
 
-// GetMaterialByID возвращает материал по ID. В текущем общем режиме владельцы
-// не ограничивают чтение, в том числе для записей, созданных до отключения авторизации.
+// GetMaterialByID возвращает материал владельцу. Для чужого и отсутствующего
+// материала клиент получает одинаковый ответ.
 func (service *MaterialService) GetMaterialByID(ctx context.Context, materialID int64) (*llm.Material, error) {
 	if materialID <= 0 {
 		return nil, ErrResourceNotFound
@@ -136,14 +138,14 @@ func (service *MaterialService) GetMaterialByID(ctx context.Context, materialID 
 		return nil, ErrMaterialPreparationUnavailable
 	}
 	var material llm.Material
-	if err := service.database.WithContext(ctx).First(&material, materialID).Error; err != nil {
+	if err := restrictOwner(service.database.WithContext(ctx), "owner_user_id").First(&material, materialID).Error; err != nil {
 		return nil, mapDatabaseNotFoundError(err)
 	}
 	return &material, nil
 }
 
-// GetLLMRequestByID читает состояние запроса без проверки пользователя.
-// HTTP-слой по-прежнему исключает внутренние параметры, аренду и ответ провайдера.
+// GetLLMRequestByID читает состояние запроса владельца. HTTP-слой исключает
+// внутренние параметры, аренду и ответ провайдера.
 func (service *MaterialService) GetLLMRequestByID(ctx context.Context, requestID int64) (*llm.LLMRequest, error) {
 	if requestID <= 0 {
 		return nil, ErrResourceNotFound
@@ -152,7 +154,7 @@ func (service *MaterialService) GetLLMRequestByID(ctx context.Context, requestID
 		return nil, ErrMaterialPreparationUnavailable
 	}
 	var request llm.LLMRequest
-	if err := service.database.WithContext(ctx).First(&request, requestID).Error; err != nil {
+	if err := restrictOwner(service.database.WithContext(ctx), "owner_user_id").First(&request, requestID).Error; err != nil {
 		return nil, mapDatabaseNotFoundError(err)
 	}
 	return &request, nil

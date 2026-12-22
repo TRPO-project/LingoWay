@@ -24,10 +24,11 @@ func NewModuleGenerationWorker(service *ModuleGenerationService, options LLMWork
 
 // RunUntilStopped обрабатывает очередь до отмены контекста приложения.
 func (worker *ModuleGenerationWorker) RunUntilStopped(ctx context.Context) {
-	runLLMWorker(ctx, worker.options.QueuePollInterval, "module generation worker", worker.processNextModuleGenerationRequest)
+	runLLMWorker(ctx, worker.options.QueuePollInterval, "module generation worker", worker.ProcessNextModuleGenerationRequest)
 }
 
-func (worker *ModuleGenerationWorker) processNextModuleGenerationRequest(ctx context.Context) (bool, error) {
+// ProcessNextModuleGenerationRequest обрабатывает один доступный запрос и сообщает, была ли работа.
+func (worker *ModuleGenerationWorker) ProcessNextModuleGenerationRequest(ctx context.Context) (bool, error) {
 	service := worker.service
 	if service == nil || service.database == nil || service.generator == nil || !service.generator.HasAPIKeys() {
 		return false, nil

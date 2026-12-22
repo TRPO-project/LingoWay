@@ -20,10 +20,10 @@ var ErrInvalidModuleAnswers = errors.New("invalid module answers")
 // поле можно передать. Пустая форма или отсутствие задания означают пропуск.
 type ModuleAnswer struct {
 	ExerciseID int64        `json:"exercise_id"`
-	ChoiceID   *string      `json:"choice_id"`
-	Pairs      []AnswerPair `json:"pairs"`
-	TokenIDs   []string     `json:"token_ids"`
-	Text       *string      `json:"text"`
+	ChoiceID   *string      `json:"choice_id,omitzero"`
+	Pairs      []AnswerPair `json:"pairs,omitzero"`
+	TokenIDs   []string     `json:"token_ids,omitzero"`
+	Text       *string      `json:"text,omitzero"`
 }
 
 // AnswerPair связывает элементы левой и правой колонок по их ID.
@@ -52,7 +52,9 @@ type ExerciseReview struct {
 	Explanation string    `json:"explanation"`
 }
 
-// CheckGeneratedModuleAnswers проверяет одну завершённую попытку без записи в БД.
+// CheckGeneratedModuleAnswers проверяет все ответы до первой записи. В гостевом
+// режиме возвращается только разбор. В личном режиме попытка и изменения словаря
+// сохраняются в общей транзакции.
 func (service *ModuleGenerationService) CheckGeneratedModuleAnswers(ctx context.Context, moduleID int64, answers []ModuleAnswer) ([]ExerciseReview, error) {
 	if moduleID <= 0 {
 		return nil, ErrResourceNotFound
@@ -63,19 +65,31 @@ func (service *ModuleGenerationService) CheckGeneratedModuleAnswers(ctx context.
 	if service.database == nil {
 		return nil, ErrMaterialPreparationUnavailable
 	}
-	var exercises []topics.Exercise
+	var reviews []ExerciseReview
 	err := service.database.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var module topics.Module
 		if err := loadReadyGeneratedModule(tx, moduleID, &module); err != nil {
 			return err
 		}
-		return tx.Select("id", "content", "answer_key", "explanation").
-			Where("module_id = ?", module.ID).Order("position ASC").Find(&exercises).Error
+		var exercises []topics.Exercise
+		if err := tx.Select("id", "type", "content", "answer_key", "explanation").
+			Where("module_id = ?", module.ID).Order("position ASC").Find(&exercises).Error; err != nil {
+			return err
+		}
+		var err error
+		reviews, err = reviewModuleAnswers(exercises, answers)
+		if err != nil {
+			return err
+		}
+		if userID := requestUserID(ctx); userID > 0 {
+			return saveModuleAttempt(ctx, tx, userID, module, exercises, answers, reviews)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return reviewModuleAnswers(exercises, answers)
+	return reviews, nil
 }
 
 // reviewModuleAnswers индексирует присланные ответы по ID и строит разбор в
@@ -155,7 +169,7 @@ func checkExerciseAnswer(exercise topics.Exercise, key reviewKey, answer ModuleA
 		if answer.Text == nil {
 			return "skipped", nil
 		}
-		if utf8.RuneCountInString(*answer.Text) > 10000 {
+		if !utf8.ValidString(*answer.Text) || strings.ContainsRune(*answer.Text, 0) || utf8.RuneCountInString(*answer.Text) > 10000 {
 			return "", ErrInvalidModuleAnswers
 		}
 		if strings.TrimSpace(*answer.Text) == "" {

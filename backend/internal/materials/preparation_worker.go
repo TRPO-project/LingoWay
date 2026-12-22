@@ -44,7 +44,7 @@ func (worker *PreparationWorker) ProcessNextPreparationRequest(ctx context.Conte
 		return true, worker.savePreparationOutcome(ctx, preparationRequest, "",
 			&generation.LLMProviderError{Code: "LLM_RETRIES_EXHAUSTED"})
 	}
-	material, err := service.GetMaterialByID(ctx, *preparationRequest.MaterialID)
+	material, err := service.GetMaterialByID(WithUserID(ctx, preparationRequest.OwnerUserID), *preparationRequest.MaterialID)
 	if err != nil {
 		return true, err // При временной ошибке БД оставляем аренду для восстановления.
 	}

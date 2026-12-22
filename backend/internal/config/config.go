@@ -49,6 +49,9 @@ func fromEnvironment() (Config, error) {
 	if cfg.DatabaseURL == "" {
 		return Config{}, fmt.Errorf("DATABASE_URL is required")
 	}
+	if strings.TrimSpace(os.Getenv("JWT_SECRET")) == "" {
+		return Config{}, fmt.Errorf("JWT_SECRET is required")
+	}
 	port, err := strconv.Atoi(cfg.Port)
 	if err != nil || port < 1 || port > 65535 {
 		return Config{}, fmt.Errorf("PORT must be an integer between 1 and 65535")

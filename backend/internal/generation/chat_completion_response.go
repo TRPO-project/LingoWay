@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"lingoway/internal/models"
 )
@@ -83,11 +84,14 @@ func parseProviderRetryAfter(headerValue string, now time.Time) time.Duration {
 // незавершённой генерации. Неиспользуемые поля протокола провайдера разрешены.
 func parseChatCompletionContent(responseBody []byte) (string, error) {
 	var completionResponse chatCompletionResponse
-	if json.Unmarshal(responseBody, &completionResponse) != nil || len(completionResponse.Choices) != 1 {
+	// encoding/json заменяет повреждённые байты символом U+FFFD. Если сделать
+	// это до проверки, в задание и ключ могут попасть разные варианты слова.
+	if !utf8.Valid(responseBody) || json.Unmarshal(responseBody, &completionResponse) != nil || len(completionResponse.Choices) != 1 {
 		return "", &LLMProviderError{Code: "LLM_INVALID_RESPONSE"}
 	}
 	completionChoice := completionResponse.Choices[0]
-	if completionChoice.Message.Refusal != "" || (completionChoice.FinishReason != "" && completionChoice.FinishReason != "stop") {
+	if strings.TrimSpace(completionChoice.Message.Content) == "" || completionChoice.Message.Refusal != "" ||
+		(completionChoice.FinishReason != "" && completionChoice.FinishReason != "stop") {
 		return "", &LLMProviderError{Code: "LLM_INVALID_RESPONSE"}
 	}
 	return completionChoice.Message.Content, nil
