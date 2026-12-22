@@ -1,0 +1,104 @@
+.practice-page {
+  padding: 32px 40px 64px;
+}
+.practice-head { max-width: 760px; }
+.practice-title {
+  margin: 0 0 12px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.practice-lead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.practice-status {
+  margin: 32px 0 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+}
+.practice-status p { margin: 0 0 16px; }
+.practice-error {
+  max-width: 640px;
+  margin-top: 28px;
+  padding: 12px 16px;
+  border: 1px solid #EDC8CD;
+  border-radius: 10px;
+  background: #FFF3F4;
+  color: #913440;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.practice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 960px;
+  margin-top: 30px;
+}
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  padding: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: 0 8px 26px rgba(20, 23, 31, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.practice-card:hover {
+  border-color: #C9CEDA;
+  box-shadow: 0 10px 30px rgba(20, 23, 31, 0.07);
+}
+.practice-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.practice-topic {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.practice-difficulty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.practice-card-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.practice-card-meta {
+  margin: 0 0 20px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.practice-card-link { align-self: flex-start; margin-top: auto; }
+.practice-card-link.ui-btn-secondary { background: var(--ui-surface); }
+
+@media (max-width: 900px) {
+  .practice-grid { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+}
+@media (max-width: 760px) {
+  .practice-page { padding: 24px 16px 48px; }
+  .practice-title { font-size: 26px; }
+  .practice-card { min-height: 0; padding: 20px; }
+}

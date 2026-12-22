@@ -6,7 +6,7 @@
 
 1. Из корня проекта создайте локальный файл `.env` из [.env.example](../.env.example), если такого файла ещё нет. В PowerShell для этого служит `Copy-Item .env.example .env`.
 2. Укажите `JWT_SECRET` для подписи токенов входа. Для генерации также заполните `LLM_API_KEYS`, `LLM_BASE_URL` и `LLM_MODEL` данными своего провайдера. При пустом списке ключей доступны авторизация, каталог, извлечение текста из файла и чтение сохранённых материалов. Попытка поставить новую задачу генерации вернёт HTTP 503.
-3. Выполните `docker compose up -d --build`. Запустятся PostgreSQL 16, сервер Go и веб-интерфейс. Откройте [главную страницу](http://127.0.0.1:5173/) и перейдите в раздел «Генерация». По умолчанию сервер применит миграции при запуске и заполнит пустой справочник десятью темами.
+3. Выполните `docker compose up -d --build`. Запустятся PostgreSQL 16, сервер Go и веб-интерфейс. Файл [docker-compose.override.yml](../docker-compose.override.yml) по умолчанию запускает фронтенд в режиме разработки с hot reload. Откройте [страницу генерации](http://127.0.0.1:5173/llm-testing). Production-сборка фронтенда запускается командой `docker compose -f docker-compose.yml up -d --build`. По умолчанию сервер применит миграции при запуске и заполнит пустой справочник десятью темами.
 4. Выполните `curl.exe http://localhost:8080/api/health` в PowerShell. Ответ `{"status":"ok"}` подтверждает, что HTTP-сервер принимает запросы. Для проверки доступа к базе зарегистрируйте пользователя и запросите темы с его токеном. Для проверки связи с провайдером пройдите сценарий генерации ниже.
 
 По умолчанию API слушает порт 8080. При изменении `PORT` подставьте свой порт в запросы. Состояние контейнеров показывает `docker compose ps`, журнал приложения — `docker compose logs backend`. Команда `docker compose down` останавливает сервисы и сохраняет данные в томе PostgreSQL. Локальный запуск Go и назначение первого администратора описаны в [README](../README.md).
@@ -45,8 +45,13 @@ flowchart LR
 | Что нужно сделать | Метод и путь после `/api` | Как работает |
 |---|---|---|
 | Зарегистрироваться или войти | `POST /auth/register`, `POST /auth/login` | Регистрация принимает имя, email и пароль, вход — email и пароль. Успешный ответ содержит `token` и `user`. |
-| Проверить свою учётную запись | `GET /me` | Возвращает ID пользователя и действующую роль. |
-| Посмотреть темы и сохранить свой выбор | `GET /topics`, `GET /me/topics`, `PUT /me/topics` | Для сохранения отправьте `{"topic_ids":[1,3]}` со своими ID из справочника. Список целиком заменяет прежний выбор. После удаления повторов должно остаться от 1 до 5 тем в порядке первого вхождения. |
+| Выполнить задание дня | `GET /me/daily-task`, `POST /me/daily-task/items/{id}/answer`, `GET /me/daily-task/history` | Генерирует 5 заданий на день (приоритет — забывающиеся слова личного словаря, затем упражнения курса/банка), проверяет ответы и синхронизирует словарь и дашборд. |
+| Открыть дашборд | `GET /me/dashboard` | Агрегирует серию занятий, недельный прогресс, выученные слова, минуты, текущий урок программы и действия на сегодня. |
+| Проверить учётную запись и профиль | `GET /me`, `GET /me/profile` | Возвращают публичные поля пользователя (включая `level`), цели обучения и сводку предпочтений. |
+| Изменить настройки и цели обучения | `GET/PATCH /me/settings`, `GET/PATCH /me/preferences` | Сохраняют дневную и недельную цели, уведомления, сложность, вариант английского и выбранные цели в `user_profiles`. |
+| Пройти адаптивный Placement Test | `GET /placement-test/status`, `POST /placement-test/start`, `POST /placement-test/answer`, `POST /placement-test/finish` | Однократный адаптивный тест A1–C2 на основе стартового банка и закрытых заданий курса; сохраняет итоговый уровень CEFR в БД. |
+| Посмотреть прогресс по уровням и личный словарь | `GET /me/progress`, `GET /me/dictionary/summary`, `GET /me/dictionary/review-queue`, `GET/POST /me/dictionary/words`, `GET/PATCH/DELETE /me/dictionary/words/{id}`, `POST /me/dictionary/words/{id}/review`, `POST /me/dictionary/from-exercise` | Прогресс по переходам A1–C2 считается из слов личного словаря с учётом кривой забывания Эббингауза; словарь поддерживает карточки, статусы освоения и очередь повторения. |
+| Посмотреть темы и сохранить свой выбор | `GET /topics`, `GET /me/topics`, `PUT /me/topics` | Для сохранения отправьте `{"topic_ids":[1,3]}` со своими ID из справочника. Список из 1–5 различных тем целиком заменяет предыдущий. Порядок сохраняется. |
 | Найти материал в каталоге | `GET /catalog/materials`, `GET /catalog/materials/{id}` | Список поддерживает поиск, фильтры по теме, уровню и избранному. Отдельная карточка содержит текст или ссылку. |
 | Изменить избранное | `PUT /catalog/materials/{id}/favorite`, `DELETE /catalog/materials/{id}/favorite` | Добавляет или снимает отметку у текущего пользователя. Успешный ответ — 204. |
 | Управлять каталогом | `/admin/catalog/materials` и `/admin/catalog/materials/{id}` | Администратор может читать список и карточку (`GET`), добавить (`POST`), заменить (`PUT`) или удалить (`DELETE`) запись. |
@@ -85,16 +90,31 @@ flowchart LR
 
 | Таблицы PostgreSQL | Связь и назначение |
 |---|---|
-| `users`, `topics`, `user_topics` | Учётные записи и справочник тем. В `user_topics` хранятся выбранные пользователем темы и их порядок. |
+| `users`, `user_profiles`, `user_dictionary_words`, `topics`, `user_topics` | Учётные записи, профиль обучения (настройки и цели), личный словарь с параметрами забывчивости для прогресса по уровням и справочник тем. В `user_topics` хранятся выбранные пользователем темы и их порядок. |
 | `catalog_materials`, `catalog_material_favorites` | Каталог готовых текстов и ссылок. Запись избранного связывает пользователя с карточкой каталога. |
 | `materials`, `modules`, `exercises` | Источники для генерации, наборы заданий и сами задания. Тема и сложность задаются на уровне модуля и передаются при чтении упражнений. |
-| `llm_requests`, `answers` | Очередь хранит операцию, состояние и ссылки на сущности. Для ответов ученика предусмотрена таблица `answers`. Разбор готового модуля вычисляется по присланным ответам, без записи попытки в эту таблицу. |
+| `placement_questions`, `placement_sessions`, `placement_session_answers` | Стартовый банк вопросов A1–C2, однократные адаптивные сессии и ответы Placement Test. |
+| `llm_requests`, `answers` | Очередь хранит операцию, состояние и ссылки на сущности. Для ответов ученика предусмотрена таблица `answers`. Приём и оценивание таких ответов пока находятся на стадии контракта. |
 
 Например, `GET /api/catalog/materials/12` читает карточку каталога, а `GET /api/materials/12` — источник для генерации. Число 12 в этих адресах относится к разным таблицам. Темы у подсистем общие. Действующую схему определяют [модели](../backend/internal/models), [миграция](../backend/internal/database/migrate.go) и [ограничения PostgreSQL](../backend/internal/database/invariants.sql).
 
 ## Где искать код
 
-### Бэкенд
+| Если нужно разобраться в… | С чего начать |
+|---|---|
+| Создании материала и прохождении упражнений в браузере | Компоненты React и вызовы API находятся в [frontend/src](../frontend/src). Для локальной разработки используется Vite с [прокси на API](../frontend/vite.config.js). В Docker по умолчанию работает Vite dev server с hot reload, а production-сборку раздаёт nginx. |
+| Запуске и настройках | [main.go](../backend/cmd/main.go) открывает БД, вызывает миграцию, запускает HTTP и фоновые обработчики. [config](../backend/internal/config) читает настройки окружения. [database](../backend/internal/database) подключает PostgreSQL, обновляет схему и добавляет стартовые темы. |
+| Конкретном запросе | Найдите путь в [router.go](../backend/internal/httpapi/router.go) или в функциях регистрации, которые он вызывает. Обработчики в [httpapi](../backend/internal/httpapi) читают входные данные, вызывают сервис и формируют публичный ответ. |
+| Регистрации и правах | [Обработчики входа](../backend/internal/httpapi/auth.go) работают с паролем и учётной записью. [auth](../backend/internal/auth) подписывает и читает JWT. [middleware](../backend/internal/middleware) проверяет токен, блокировку и роль. |
+| Задании дня | [daily](../backend/internal/daily) подбирает забывающиеся слова словаря и упражнения курса/банка, проверяет ответы и обновляет забывчивость; [daily_task_handlers.go](../backend/internal/httpapi/daily_task_handlers.go) обслуживает `/api/me/daily-task*`. |
+| Дашборде пользователя | [dashboard](../backend/internal/dashboard) агрегирует серию, минуты, слова, текущий урок и шаги на сегодня; [dashboard_handlers.go](../backend/internal/httpapi/dashboard_handlers.go) обслуживает `GET /api/me/dashboard`. |
+| Профиле и настройках пользователя | [profile](../backend/internal/profile) валидирует и сохраняет настройки и цели в `user_profiles`, [profile_handlers.go](../backend/internal/httpapi/profile_handlers.go) обслуживает `/api/me*`. |
+| Прогрессе и личном словаре | [progress](../backend/internal/progress) извлекает слова из заданий, считает кривую забывания и прогресс по уровням CEFR, [progress_handlers.go](../backend/internal/httpapi/progress_handlers.go) обслуживает `/api/me/progress` и `/api/me/dictionary/*`. |
+| Адаптивном Placement Test | [placement](../backend/internal/placement) реализует Rasch/IRT-подбор сложности, проверку ответов и финализацию; [placement_handlers.go](../backend/internal/httpapi/placement_handlers.go) обслуживает `/api/placement-test/*`. |
+| Каталоге и управлении | [catalog](../backend/internal/catalog) реализует поиск, избранное, выбранные темы и изменение карточек. [admin](../backend/internal/admin) управляет пользователями и справочником тем. |
+| Приёме текста и очереди | [materials](../backend/internal/materials) извлекает текст из файлов, проверяет вход, создаёт ресурсы, выдаёт работу фоновым обработчикам и сохраняет результат. |
+| Ответах модели | [generation](../backend/internal/generation) отправляет запросы провайдеру, разбирает оценку CEFR и проверяет каждое созданное упражнение. |
+| Структуре таблиц | [models/users](../backend/internal/models/users) описывает пользователей и роли, [models/topics](../backend/internal/models/topics) — темы, каталог, модули и упражнения, [models/llm](../backend/internal/models/llm) — исходные материалы, очередь и ответы. |
 
 | Исходники | Ответственность |
 |---|---|

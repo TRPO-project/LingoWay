@@ -1,0 +1,101 @@
+.placement-page {
+  padding: 28px 40px 64px;
+}
+.placement-head { max-width: 720px; margin-bottom: 26px; }
+.placement-kicker {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.placement-title {
+  margin: 14px 0 10px;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+.placement-lead {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.placement-state {
+  max-width: 720px;
+  padding: 22px 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+  font-size: 15px;
+  line-height: 1.55;
+  box-shadow: 0 8px 26px rgba(20, 23, 31, 0.04);
+}
+.placement-state p { margin: 0 0 16px; }
+.placement-state--error {
+  border-color: #EDC8CD;
+  background: #FFF3F4;
+  color: #913440;
+}
+.placement-state-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.placement-result {
+  max-width: 680px;
+  padding: 30px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-surface);
+  box-shadow: 0 8px 26px rgba(20, 23, 31, 0.04);
+}
+.placement-result-kicker {
+  margin: 0 0 8px;
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.placement-result-title {
+  margin: 0 0 24px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.placement-result-label {
+  margin: 0 0 2px;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.placement-result-level {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--ui-primary);
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.placement-result-meta {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.placement-result-action { margin-top: 24px; }
+
+@media (max-width: 760px) {
+  .placement-page { padding: 24px 16px 48px; }
+  .placement-title { font-size: 28px; }
+  .placement-result,
+  .placement-state { padding: 20px; }
+  .placement-result-level { font-size: 46px; }
+}

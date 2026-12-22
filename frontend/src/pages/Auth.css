@@ -1,0 +1,96 @@
+.auth-page {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0 64px;
+}
+.auth-card {
+  width: min(100%, 560px);
+  padding: 40px 48px 36px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgba(20, 23, 31, 0.04);
+}
+.auth-heading { margin-bottom: 28px; text-align: center; }
+.auth-title {
+  margin: 0 0 8px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.auth-subtitle { margin: 0; color: var(--ui-muted); font-size: 14px; line-height: 1.5; }
+.auth-form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+.auth-field { display: block; }
+.auth-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 15px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: #F8F8FC;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.auth-input::placeholder { color: #8D93A6; }
+.auth-input:hover { border-color: #C9CEDB; }
+.auth-input:focus {
+  outline: none;
+  border-color: var(--ui-primary);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(61, 82, 235, 0.12);
+}
+.auth-input:disabled { opacity: 0.6; cursor: not-allowed; }
+.auth-error {
+  padding: 10px 14px;
+  border: 1px solid #EDC8CD;
+  border-radius: 10px;
+  background: #FFF3F4;
+  color: #913440;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.auth-hint { margin: -6px 0 0; color: var(--ui-muted); font-size: 12px; }
+.auth-submit { width: 100%; min-height: 44px; margin-top: 6px; }
+.auth-forgot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 16px auto 0;
+}
+.auth-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.auth-link:hover { text-decoration: underline; }
+.auth-forgot-stub { width: 100%; }
+.auth-switch {
+  margin: 24px 0 0;
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-align: center;
+}
+.auth-switch .auth-link { margin-left: 4px; font-weight: 600; }
+
+@media (max-width: 760px) {
+  .auth-page { padding: 28px 0 40px; }
+  .auth-card { padding: 28px 20px 24px; }
+  .auth-title { font-size: 26px; }
+}

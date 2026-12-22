@@ -17,6 +17,17 @@ import (
 	"lingoway/internal/generation"
 	"lingoway/internal/httpapi"
 	"lingoway/internal/materials"
+	"lingoway/internal/mocks"
+	// Пакеты страниц регистрируют свои моки, фикстуры и init-правила.
+	_ "lingoway/internal/mocks/common"
+	_ "lingoway/internal/mocks/dashboard"
+	_ "lingoway/internal/mocks/lesson"
+	_ "lingoway/internal/mocks/placement"
+	_ "lingoway/internal/mocks/practice"
+	_ "lingoway/internal/mocks/profile"
+	_ "lingoway/internal/mocks/program"
+	_ "lingoway/internal/mocks/settings"
+	_ "lingoway/internal/mocks/topicsgoals"
 )
 
 func main() {
@@ -85,11 +96,12 @@ func run() error {
 		workers.Wait()
 	}()
 
+	router := httpapi.NewRouter(db, httpapi.RouterOptions{
+		MaterialService: materialService, ModuleGenerationService: moduleGenerationService,
+	})
 	server := &http.Server{
-		Addr: ":" + cfg.Port,
-		Handler: httpapi.NewRouter(db, httpapi.RouterOptions{
-			MaterialService: materialService, ModuleGenerationService: moduleGenerationService,
-		}),
+		Addr:              ":" + cfg.Port,
+		Handler:           mocks.Wrap(router, db), // при выключенных моках вернёт router как есть
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

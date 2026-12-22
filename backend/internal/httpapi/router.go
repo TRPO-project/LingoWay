@@ -44,16 +44,14 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 	protected := api.Group("")
 	protected.Use(middleware.Auth(), middleware.ActiveUser(database))
 	{
-		protected.GET("/me", func(c *gin.Context) {
-			claims, _ := middleware.GetClaims(c)
-			c.JSON(http.StatusOK, gin.H{
-				"user_id": claims.UserID,
-				"role":    claims.Role,
-			})
-		})
-
+		registerProfileRoutes(protected, database)
 		registerCatalogRoutes(protected, database)
 		registerUserTopicRoutes(protected, database)
+		registerPlacementRoutes(protected, database)
+		registerProgressRoutes(protected, database)
+		registerProgramRoutes(protected, database)
+		registerDashboardRoutes(protected, database)
+		registerDailyTaskRoutes(protected, database)
 
 		admin := protected.Group("/admin")
 		admin.Use(middleware.RequireRole(users.RoleAdmin))
@@ -64,6 +62,7 @@ func NewRouter(database *gorm.DB, options ...RouterOptions) *gin.Engine {
 			registerAdminCatalogRoutes(admin, database)
 			registerAdminUserRoutes(admin, database)
 			registerAdminTopicRoutes(admin, database)
+			registerAdminCourseRoutes(admin, database)
 		}
 	}
 	var routerOptions RouterOptions
