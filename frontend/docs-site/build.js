@@ -4,7 +4,7 @@ import { dirname, join, posix } from 'node:path';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js';
 import { renderMermaidSVG } from 'beautiful-mermaid';
-import { downloads, pages, repo } from './pages.js';
+import { downloads, embedded, githubPages, publicUrl, repo } from './pages.js';
 import { article, icon, layout, overview } from './layout.js';
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -14,12 +14,14 @@ const escape = MarkdownIt().utils.escapeHtml;
 
 // Пути внутри документации ведут на страницы сайта. Для исходников используем
 // дерево main, так что сайт не требует ни копии репозитория, ни доступа к .env.
-function rewrite(url, file) {
+function rewrite(url, file, { base, pages }) {
   if (url.startsWith('#')) return url;
+  if (url.startsWith(publicUrl)) return base + url.slice(publicUrl.length);
   if (/^https?:/.test(url)) {
     const absolute = new URL(url);
     if (absolute.origin === 'http://127.0.0.1:5173') {
-      return absolute.pathname + absolute.search + absolute.hash;
+      const path = absolute.pathname + absolute.search + absolute.hash;
+      return path.startsWith(embedded.base) ? base + path.slice(embedded.base.length) : path;
     }
     return url;
   }
@@ -28,14 +30,14 @@ function rewrite(url, file) {
   const target = pages.find(p => p.file === path);
   const suffix = hash ? '#' + hash : '';
   if (target) return target.href + suffix;
-  if (downloads.includes(path)) return '/' + path + suffix;
+  if (downloads.includes(path)) return base + posix.relative('docs', path) + suffix;
   if (path.endsWith('.md')) throw new Error(`Добавьте ${path} в docs-site/pages.js`);
   const name = posix.basename(path);
   const isFile = name === 'Dockerfile' || name.includes('.');
   return `${repo}/${isFile ? 'blob' : 'tree'}/main/${path}${suffix}`;
 }
 
-function renderPage(page, assets, index) {
+function renderPage(page, assets, index, site) {
   const md = new MarkdownIt({ html: false });
   const toc = [];
   const tokens = md.parse(readFileSync(join(root, page.file), 'utf8'), {});
@@ -57,9 +59,24 @@ function renderPage(page, assets, index) {
         href: page.href + (token.tag === 'h1' ? '' : '#' + id), text: '' };
       index.push(section);
     }
-    for (const child of token.children ?? []) {
+    let localRoute;
+    for (const [position, child] of (token.children ?? []).entries()) {
       if (child.type === 'link_open') {
-        child.attrSet('href', rewrite(child.attrGet('href'), page.file));
+        const href = rewrite(child.attrGet('href'), page.file, site);
+        // На Pages маршруты приложения поясняем в тексте. Они существуют
+        // только при локальном запуске и не должны вести на 404 в github.io.
+        if (site.standalone && href.startsWith('/') && !href.startsWith(site.base)) {
+          localRoute = href;
+          child.type = 'text';
+          child.content = '';
+        } else {
+          child.attrSet('href', href);
+        }
+      } else if (child.type === 'link_close' && localRoute) {
+        child.type = 'text';
+        child.content = localRoute === '/' || token.children[position - 1].content === localRoute
+          ? '' : ' (' + localRoute + ')';
+        localRoute = undefined;
       }
       if (section && tokens[i - 1]?.type !== 'heading_open' && ['text', 'code_inline'].includes(child.type)) {
         section.text += child.content + ' ';
@@ -85,35 +102,37 @@ function renderPage(page, assets, index) {
       ? hljs.highlight(source, { language: lang }).value : escape(source);
     return `<div class="code"><div><span>${escape(lang || 'text')}</span><button type="button" class="copy">${icon('copy',15)}<span>Скопировать</span></button></div><pre tabindex="0"><code>${code}</code></pre></div>`;
   };
-  return article(page, md.renderer.render(tokens, md.options, {}), toc);
+  return article(page, md.renderer.render(tokens, md.options, {}), toc, site);
 }
 
 // Dev-сервер и статическая сборка используют одни и те же документы и адреса.
-export function buildSite() {
+export function buildSite(site = embedded) {
+  const { base, pages } = site;
   const assets = new Map();
   const index = [];
   for (const page of pages) {
-    const body = page.file ? renderPage(page, assets, index) : overview();
-    assets.set(page.href + 'index.html', layout(page, body));
+    const body = page.file ? renderPage(page, assets, index, site) : overview(site);
+    assets.set(page.href + 'index.html', layout(page, body, site));
   }
   for (const entry of index) entry.text = entry.text.replace(/\s+/g, ' ').replace(/ ([.,)])/g, '$1').trim();
-  assets.set('/docs/search.json', JSON.stringify(index));
-  for (const file of downloads) assets.set('/' + file, readFileSync(join(root, file)));
+  assets.set(base + 'search.json', JSON.stringify(index));
+  for (const file of downloads) assets.set(base + posix.relative('docs', file), readFileSync(join(root, file)));
   for (const file of ['site.js', 'site.css', 'mark.svg', 'art.svg']) {
-    assets.set('/docs/' + file, readFileSync(join(dir, file)));
+    assets.set(base + file, readFileSync(join(dir, file)));
   }
   for (const language of ['latin', 'cyrillic']) {
-    assets.set(`/docs/${language}.woff2`, readFileSync(join(fontDir, 'files', `inter-${language}-wght-normal.woff2`)));
+    assets.set(`${base}${language}.woff2`, readFileSync(join(fontDir, 'files', `inter-${language}-wght-normal.woff2`)));
   }
-  assets.set('/docs/LICENSE-inter.txt', readFileSync(join(fontDir, 'LICENSE')));
+  assets.set(base + 'LICENSE-inter.txt', readFileSync(join(fontDir, 'LICENSE')));
   return assets;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  for (const [url, contents] of buildSite()) {
+  const site = process.argv.includes('--pages') ? githubPages : embedded;
+  for (const [url, contents] of buildSite(site)) {
     const out = join(dir, '../dist', url);
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, contents);
   }
-  console.info(`Документация LingoWay • ${pages.length} страниц в dist/docs/`);
+  console.info(`Документация LingoWay • ${site.pages.length} страниц в dist${site.base}`);
 }

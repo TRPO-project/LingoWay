@@ -1,5 +1,6 @@
 // Манифест задаёт порядок в меню, в поиске и в навигации между статьями.
 export const repo = 'https://github.com/TRPO-project/LingoWay';
+export const publicUrl = 'https://trpo-project.github.io/LingoWay/';
 export const categories = [
   ['Начало работы', [
     ['overview', 'Обзор', 'home'],
@@ -23,10 +24,16 @@ export const categories = [
     ['openapi', 'Спецификация OpenAPI', 'file', 'docs/be3/DESIGN.md'],
   ]],
 ];
-export const pages = categories.flatMap(([group, entries]) =>
-  entries.map(([slug, name, icon, file]) => ({
-    slug, name, icon, group, file, href: slug === 'overview' ? '/docs/' : `/docs/${slug}/`,
-  })));
+// Локальная версия делит домен с приложением. В GitHub Pages есть только статьи.
+function siteAt(base, standalone) {
+  const pages = categories.flatMap(([group, entries]) =>
+    entries.map(([slug, name, icon, file]) => ({
+      slug, name, icon, group, file, href: slug === 'overview' ? base : base + slug + '/',
+    })));
+  return { base, standalone, pages, pageFor: slug => pages.find(page => page.slug === slug) };
+}
+export const embedded = siteAt('/docs/', false);
+export const githubPages = siteAt(new URL(publicUrl).pathname, true);
 
 export const downloads = [
   'docs/schema.sql', 'docs/exercise-examples.json', 'docs/exercise-templates.json',

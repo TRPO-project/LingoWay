@@ -118,7 +118,7 @@ async function openSearch() {
   if (!index) {
     results.textContent = 'Загрузка разделов…';
     try {
-      const response = await fetch('/docs/search.json');
+      const response = await fetch(root.dataset.base + 'search.json');
       if (!response.ok) throw new Error();
       index = await response.json();
     } catch {

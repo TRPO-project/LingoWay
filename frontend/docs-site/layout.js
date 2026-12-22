@@ -1,4 +1,4 @@
-import { categories, guides, pages, repo, shortcuts } from './pages.js';
+import { categories, guides, repo, shortcuts } from './pages.js';
 
 const shapes = {
   home: '<path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
@@ -27,29 +27,29 @@ const shapes = {
 export function icon(name, size = 18) {
   return `<svg class="icon i-${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name]}</svg>`;
 }
-const pageFor = slug => pages.find(page => page.slug === slug);
-
-function sidebar(active) {
+function sidebar(active, { pageFor, standalone }) {
   return `<aside id="sidebar"><nav aria-label="Документация">
     ${categories.map(([label, entries]) => `<section><h2>${label}</h2>
       ${entries.map(([slug, name, symbol]) => `<a href="${pageFor(slug).href}"${slug === active ? ' aria-current="page"' : ''}>${icon(symbol)}${name}</a>`).join('')}
     </section>`).join('')}
-    <a class="to-app" href="/" target="_blank" rel="noopener">Открыть LingoWay ${icon('external',16)}</a>
+    ${standalone
+      ? `<a class="to-app" href="${pageFor('start').href}#быстрый-запуск-в-docker">Запустить локально ${icon('rocket',16)}</a>`
+      : `<a class="to-app" href="/" target="_blank" rel="noopener">Открыть LingoWay ${icon('external',16)}</a>`}
   </nav></aside>`;
 }
 
-export function overview() {
+export function overview({ base, pageFor }) {
   return `<main id="main" class="overview">
     <div class="hero">
       <div>
         <h1>Документация<br><span>LingoWay</span></h1>
         <p>Как запустить платформу, разобраться в коде и&nbsp;создать урок английского с помощью ИИ.</p>
         <div class="actions">
-          <a class="primary" href="/docs/start/">Быстрый старт ${icon('right')}</a>
-          <a href="/docs/lesson/">${icon('spark')} Первый урок</a>
+          <a class="primary" href="${pageFor('start').href}">Быстрый старт ${icon('right')}</a>
+          <a href="${pageFor('lesson').href}">${icon('spark')} Первый урок</a>
         </div>
       </div>
-      <img src="/docs/art.svg" width="450" height="344" alt="">
+      <img src="${base}art.svg" width="450" height="344" alt="">
     </div>
     <section class="library">
       <h2>Разделы документации</h2>
@@ -65,11 +65,11 @@ export function overview() {
   </main>`;
 }
 
-export function article(page, content, toc) {
+export function article(page, content, toc, { base, pages }) {
   const pos = pages.indexOf(page);
   return `<main id="main" class="reader">
     <article>
-      <div class="crumb"><a href="/docs/">Обзор</a><span>/</span>${page.group}</div>
+      <div class="crumb"><a href="${base}">Обзор</a><span>/</span>${page.group}</div>
       <div class="prose">${content}</div>
       <a class="source" href="${repo}/blob/main/${page.file}">${icon('github')} Исходный документ ${icon('external', 14)}</a>
       <nav class="step" aria-label="Соседние разделы">${[-1, 1].map(offset => {
@@ -81,25 +81,26 @@ export function article(page, content, toc) {
   </main>`;
 }
 
-export function layout(page, content) {
+export function layout(page, content, site) {
+  const { base } = site;
   const title = page.file ? page.name + ' · LingoWay' : 'Документация LingoWay';
   return `<!doctype html>
-<html lang="ru"><head>
+<html lang="ru" data-base="${base}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title><link rel="icon" href="/docs/mark.svg" type="image/svg+xml">
+<title>${title}</title><link rel="icon" href="${base}mark.svg" type="image/svg+xml">
 <script>try{if(localStorage.getItem('lingoway.docs.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
-<link rel="stylesheet" href="/docs/site.css"><script defer src="/docs/site.js"></script>
+<link rel="stylesheet" href="${base}site.css"><script defer src="${base}site.js"></script>
 </head><body>
 <a class="skip" href="#main">К содержанию</a>
 <header><div class="bar">
   <button id="menu" aria-label="Меню разделов" aria-controls="sidebar" aria-expanded="false">${icon('menu',22)}${icon('close',22)}</button>
-  <a class="brand" href="/docs/"><img src="/docs/mark.svg" width="34" height="34" alt="">LingoWay<span>Docs</span></a>
+  <a class="brand" href="${base}"><img src="${base}mark.svg" width="34" height="34" alt="">LingoWay<span>Docs</span></a>
   <button id="search" aria-label="Поиск по документации" aria-haspopup="dialog">${icon('search')}<span>Поиск по документации</span><kbd>Ctrl K</kbd></button>
   <a class="github" href="${repo}" aria-label="LingoWay на GitHub">${icon('github',20)}<span>GitHub</span>${icon('external',15)}</a>
   <button id="theme" aria-label="Тёмная тема">${icon('moon',20)}${icon('sun',20)}</button>
 </div></header>
 <div id="shade"></div>
-<div class="shell">${sidebar(page.slug)}${content}</div>
+<div class="shell">${sidebar(page.slug, site)}${content}</div>
 <dialog id="finder" aria-label="Поиск по документации">
   <div class="find-box">${icon('search',21)}<input type="search" id="query" placeholder="Найти раздел, метод API или настройку" aria-label="Поисковый запрос" autofocus autocomplete="off">
     <button id="close" aria-label="Закрыть поиск">${icon('close')}</button>

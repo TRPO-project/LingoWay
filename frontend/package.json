@@ -11,6 +11,7 @@
     "dev": "vite",
     "build": "vite build && npm run docs:build",
     "docs:build": "node docs-site/build.js",
+    "docs:pages": "node docs-site/build.js --pages",
     "preview": "vite preview"
   },
   "dependencies": {
