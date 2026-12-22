@@ -1,0 +1,17 @@
+# Контекст сборки содержит только код клиента и исходники документации.
+**
+!frontend/src/**
+!frontend/docs-site/**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/nginx.conf.template
+!frontend/vite.config.js
+!docs/**
+!README.md
+!backend/internal/mocks/README.md
+frontend/node_modules
+frontend/dist
+**/.env
+**/.env.*
+**/.git

@@ -1,11 +1,20 @@
 server {
     listen 80;
+    absolute_redirect off;
     root /usr/share/nginx/html;
 
     location /api/ {
         # Наибольший запрос API — до 4 МиБ с ответами на весь урок.
         client_max_body_size 4m;
         proxy_pass ${API_PROXY_TARGET};
+    }
+
+    location = /docs { return 301 /docs/; }
+
+    # Статьи и поиск живут отдельно от React Router.
+    location /docs/ {
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache";
     }
 
     location / {
