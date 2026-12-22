@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { exerciseGroups } from './exerciseTypes.js';
 import { newRequestKey, submitModuleResults } from './api.js';
 import { buildReview, collectAnswers, resultLabels } from './results.js';
@@ -110,7 +111,7 @@ function AnswerForm({ exercise, answer, onChange, questionId }) {
   }
 }
 
-function LessonReview({ review, headingRef, onBack }) {
+function LessonReview({ review, headingRef, onBack, saved }) {
   const counts = { correct: 0, incorrect: 0, skipped: 0, self_review: 0 };
   for (const item of review) counts[item.status]++;
   const closed = review.filter(item => item.exercise.content.format !== 'free_text').length;
@@ -118,6 +119,7 @@ function LessonReview({ review, headingRef, onBack }) {
     <div className="lesson-review">
       <section className="lesson-card result-summary">
         <h2 tabIndex={-1} ref={headingRef}>Результаты урока</h2>
+        {saved && <p className="lesson-instruction">Ответы сохранены. <Link to="/progress">Открыть словарь</Link></p>}
         {closed > 0 && <p className="result-score">Верных ответов в закрытых заданиях <strong>{counts.correct} из {closed}</strong></p>}
         <dl className="result-counts">
           <div><dt>Ошибок</dt><dd>{counts.incorrect}</dd></div>
@@ -220,7 +222,7 @@ function LessonAttempt({ module, exercises, token, onBack }) {
         <h1 className="lesson-title">{module.title}</h1>
         <button className="lesson-secondary" type="button" onClick={onBack}>К материалу</button>
       </header>
-      {review ? <LessonReview review={review} headingRef={currentHeading} onBack={onBack}/> : exercise ? (
+      {review ? <LessonReview saved={Boolean(token)} review={review} headingRef={currentHeading} onBack={onBack}/> : exercise ? (
         <div className="lesson-layout">
           <article className="lesson-card" aria-labelledby={questionId}>
             {confirmFinish ? <>

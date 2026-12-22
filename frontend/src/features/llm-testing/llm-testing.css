@@ -13,8 +13,9 @@
 .llm-testing .connection.offline i { background: #bc702b; }
 .llm-testing .workspace { padding: 28px 0 56px; }
 .generator-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 20px; }
-.generator-toolbar a { color: var(--accent-dark); font-weight: 600; }
-.generator-toolbar a:hover { text-decoration: underline; }
+.guest-notice { margin: 12px 0 0; color: var(--muted); }
+.guest-notice a, .generator-toolbar a { color: var(--accent-dark); font-weight: 600; }
+.guest-notice a:hover, .generator-toolbar a:hover { text-decoration: underline; }
 .llm-testing .lesson-secondary { color: var(--ink); }
 .llm-testing .lesson-secondary:not(:disabled):hover { border-color: var(--accent); }
 .llm-testing .intro { display: flex; justify-content: space-between; align-items: center; position: relative; isolation: isolate; min-height: 172px; overflow: hidden; padding: 32px 40px; border: 1px solid #dadbf5; border-radius: 17px; background: linear-gradient(110deg, #f2f1ff 0%, #ededff 61%, #e4e4fc 100%); }

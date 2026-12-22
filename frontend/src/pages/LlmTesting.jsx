@@ -71,7 +71,7 @@ function GenerationSession({ session }) {
   const navigate = useNavigate();
   const showLesson = useMatch('/lesson') !== null;
   const topics = useTopics(session);
-  const { state } = useLocation();
+  const { pathname, state } = useLocation();
   const source = state?.source;
   const [text, setText] = useState(source?.body ?? '');
   const [title, setTitle] = useState(source?.title ?? '');
@@ -94,6 +94,11 @@ function GenerationSession({ session }) {
   const focusImportedText = useRef(false);
   const noticeRef = useRef(null);
 
+  // Текст каталога переносим в форму один раз. После выхода из аккаунта
+  // кнопка «Назад» не должна повторно открыть копию из истории браузера.
+  useEffect(() => {
+    if (source) navigate(pathname, { replace: true, state: null });
+  }, [source, pathname, navigate]);
   useEffect(() => { window.scrollTo(0, 0); }, [showLesson]);
   useEffect(() => {
     if (topics.data?.length && !topics.data.some(topic => String(topic.id) === topicId)) {
@@ -225,6 +230,10 @@ function GenerationSession({ session }) {
         {lesson && !generating && <Link to="/lesson">Вернуться к уроку</Link>}
         <Connection/>
       </div>
+      {!token && <p className="guest-notice">
+        Гостевой текст доступен другим гостям по номеру материала.{' '}
+        <Link to="/auth" state={{ from: pathname }}>Войдите</Link> перед загрузкой, чтобы сохранить материал и результаты в своём аккаунте.
+      </p>}
       {generating && <div className="feedback working" role="status"><i className="spinner"/><span>{progressText}</span><button type="button" onClick={() => controller.current?.abort()}>Остановить ожидание</button></div>}
       {notice && <div ref={noticeRef} className={'feedback ' + notice.kind} role={notice.kind === 'error' ? 'alert' : 'status'}>
         <Icon name={notice.kind === 'error' ? 'alert' : 'chat'}/><span>{notice.text}{notice.code && <small>{notice.code}</small>}</span>
