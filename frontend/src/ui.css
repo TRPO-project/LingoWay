@@ -19,6 +19,9 @@
   line-height: 1.5;
 }
 .ui-page a { text-decoration: none; }
+.ui-docs-footer { padding: 34px 0; text-align: center; }
+.ui-docs-footer a { color: var(--ui-muted); font-weight: 500; }
+.ui-docs-footer a:hover { color: var(--ui-primary); }
 .ui-container { width: min(1160px, calc(100% - 48px)); margin: 0 auto; }
 .sr-only {
   position: absolute;
@@ -102,6 +105,42 @@
 }
 .ui-login:hover { border-color: var(--ui-primary); color: var(--ui-primary); }
 
+.ui-generation {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: #3144c8;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui-generation.is-ready { background: #e2f6ec; color: #14643c; }
+.ui-generation.is-error { background: #ffeaed; color: #a2293d; }
+.ui-generation.is-paused { background: #fff1d7; color: #85530a; }
+.ui-generation a, .ui-generation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  border-radius: inherit;
+  gap: 6px;
+  color: inherit;
+  padding: 0 11px;
+}
+.ui-generation a:not(:only-child) { padding-right: 4px; }
+.ui-generation button { width: 32px; padding: 0; background: transparent; font-size: 18px; font-weight: 400; }
+.ui-generation a:hover, .ui-generation button:hover { background: rgb(0 0 0 / 5%); }
+.ui-generation-spinner {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: ui-generation-spin .9s linear infinite;
+}
+@keyframes ui-generation-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-generation-spinner { animation: none; }
+}
+
 .ui-btn {
   display: inline-flex;
   align-items: center;
@@ -160,4 +199,15 @@
   .ui-header { flex-wrap: wrap; gap: 8px 24px; padding: 12px 16px; }
   .ui-nav { order: 3; width: 100%; gap: 4px 18px; flex-wrap: wrap; }
   .ui-user { margin-left: auto; }
+}
+@media (min-width: 961px) and (max-width: 1110px) {
+  .ui-header:has(.ui-generation) { flex-wrap: wrap; gap: 8px 24px; padding: 12px 16px; }
+  .ui-header:has(.ui-generation) .ui-nav { order: 3; width: 100%; }
+}
+@media (max-width: 440px) {
+  .ui-header:has(.ui-generation) { gap: 8px; padding-inline: 10px; }
+  .ui-user:has(.ui-generation) { gap: 5px; }
+  .ui-generation { font-size: 12px; }
+  .ui-generation a { gap: 4px; padding-inline: 7px; }
+  .ui-generation ~ .ui-login, .ui-generation ~ .ui-level { padding-inline: 7px; }
 }

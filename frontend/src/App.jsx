@@ -15,11 +15,12 @@ import Progress from './pages/Progress.jsx';
 import TopicsGoals from './pages/TopicsGoals.jsx';
 import RequireAuth from './auth/RequireAuth.jsx';
 import RequirePlacement from './auth/RequirePlacement.jsx';
+import { GenerationProvider } from './features/llm-testing/GenerationContext.jsx';
 
 // Для личных разделов достаточно входа. Программа и задания курса
 // становятся доступны после завершения теста уровня.
 export default function App() {
-  return <Routes>
+  return <GenerationProvider><Routes>
     <Route path="/" element={<Home />} />
     <Route path="/llm-testing" element={<LlmTesting />} />
     <Route path="/generate" element={<LlmTesting />} />
@@ -44,5 +45,5 @@ export default function App() {
     </Route>
     <Route path="/login" element={<Navigate to="/auth" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>;
+  </Routes></GenerationProvider>;
 }

@@ -36,9 +36,10 @@ const singleChoice = {
   content: { format: 'single_choice', options: [{ id: 'a', text: 'borrows' }, { id: 'b', text: 'visits' }] },
 };
 
-async function render(t, path, routes, auth = null) {
+async function render(t, path, routes, auth = null, stored = {}) {
   window.history.replaceState(null, '', path);
   window.localStorage.clear();
+  for (const [key, record] of Object.entries(stored)) window.localStorage.setItem(key, JSON.stringify(record));
   if (auth) window.localStorage.setItem('lingoway.auth', JSON.stringify(auth));
   const unexpected = [];
   const calls = [];
@@ -97,7 +98,10 @@ function generatedLesson() {
     'POST /api/materials': Response.json({ llm_request: { id: 7 } }, {
       status: 202, headers: { Location: '/api/materials/12' },
     }),
-    'GET /api/materials/12': { id: 12, status: 'ready', level: 'A2' },
+    'GET /api/materials/12': {
+      id: 12, status: 'ready', level: 'A2', title: 'Library', extracted_text: 'Nina borrows a library book.',
+      module_id: 20, module_request_id: 8,
+    },
     'POST /api/materials/12/modules': Response.json({ llm_request: { id: 8 } }, {
       status: 202, headers: { Location: '/api/modules/20' },
     }),
@@ -107,6 +111,206 @@ function generatedLesson() {
   };
 }
 
+const guestKey = 'lingoway.generation.v1.guest';
+const userKey = 'lingoway.generation.v1.user.15';
+const acceptedGeneration = {
+  key: '642a1023-7210-4593-bcb9-1671b54cb267', materialId: 12, materialRequestId: 7,
+  plan: { topic_id: 3, difficulty: 'auto', count: 8, types: ['vocabulary_gap'] },
+};
+
+test('Подготовка и генерация продолжаются в профиле. Урок открывается только по нажатию', async t => {
+  const replies = generatedLesson();
+  const material = Promise.withResolvers();
+  const module = Promise.withResolvers();
+  const calls = await render(t, '/generate', {
+    ...replies,
+    'GET /api/me/profile': { learning_goals: [], preferences: {} },
+    'GET /api/materials/12': () => material.promise,
+    'GET /api/modules/20': () => module.promise,
+  }, session);
+  assert.ok(document.querySelector('.generator-toolbar a[href="/docs/lesson/"][target="_blank"]'));
+  await click('.example-link');
+  const text = document.querySelector('#material-text').value;
+  await click('.generate');
+  const accepted = JSON.parse(window.localStorage.getItem(userKey));
+  assert.equal(accepted.materialId, 12);
+  assert.deepEqual(Object.keys(accepted).sort(), ['key', 'materialId', 'materialRequestId', 'plan']);
+  assert.equal(window.localStorage.getItem(guestKey), null);
+  await click('.ui-avatar');
+  assert.match(document.querySelector('.ui-user').textContent, /Подготовка/);
+  await click('.ui-generation a');
+  assert.equal(document.querySelector('#material-text').value, text);
+  assert.equal(document.querySelector('.generate').disabled, true);
+  await click('.ui-avatar');
+  await act(async () => material.resolve(Response.json(replies['GET /api/materials/12'])));
+  assert.match(document.querySelector('.ui-user').textContent, /Генерация/);
+  await act(async () => module.resolve(Response.json(replies['GET /api/modules/20'])));
+  assert.equal(window.location.pathname, '/profile');
+  assert.match(document.querySelector('.ui-generation').textContent, /Урок готов/);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem(userKey)), { ...accepted, moduleId: 20, moduleRequestId: 8 });
+  assert.doesNotMatch(window.localStorage.getItem(userKey), /test-token|Nina|Library|borrows|title|answers/);
+  assert.deepEqual(calls.filter(c => c.key.startsWith('POST')).map(c => c.key), ['POST /api/materials']);
+  await click('.ui-generation a');
+  assert.equal(window.location.pathname, '/lesson');
+  assert.ok(document.querySelector('.lesson-heading'));
+  await click('.ui-generation button');
+  assert.equal(document.querySelector('.ui-generation'), null);
+  assert.equal(window.localStorage.getItem(userKey), null);
+  assert.ok(document.querySelector('.lesson-heading'));
+});
+
+test('После открытия браузера гость продолжает с принятого материала только через GET', async t => {
+  const calls = await render(t, '/', generatedLesson(), null, { [guestKey]: acceptedGeneration });
+  assert.equal(window.location.pathname, '/');
+  assert.ok(document.querySelector('.ui-docs-footer a[href="/docs/"]'));
+  assert.match(document.querySelector('.ui-user').textContent, /Урок готов.*Войти/);
+  assert.deepEqual(calls.map(c => c.key), [
+    'GET /api/materials/12', 'GET /api/modules/20', 'GET /api/modules/20/exercises?limit=20&offset=0',
+  ]);
+  await click('.ui-generation a');
+  await click('.lesson-heading button');
+  assert.equal(document.querySelector('#material-text').value, 'Nina borrows a library book.');
+  assert.equal(document.querySelector('#topic-id').value, '3');
+  assert.equal(document.querySelectorAll('.type-list input:checked').length, 1);
+});
+
+test('Новая генерация по готовому тексту сохраняет его уровень и запрашивает только новый модуль', async t => {
+  const replies = generatedLesson();
+  const calls = await render(t, '/lesson', {
+    ...replies,
+    'POST /api/materials/12/modules': Response.json({ llm_request: { id: 9 } }, {
+      status: 202, headers: { Location: '/api/modules/21' },
+    }),
+    'GET /api/modules/21': { id: 21, status: 'ready', title: 'Second lesson', difficulty: 'A2' },
+    'GET /api/modules/21/exercises?limit=20&offset=0': replies['GET /api/modules/20/exercises?limit=20&offset=0'],
+  }, session, { [userKey]: acceptedGeneration });
+  await click('.lesson-heading button');
+  await click('.generate');
+  const creates = calls.filter(c => c.key.startsWith('POST'));
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].key, 'POST /api/materials/12/modules');
+  assert.equal(creates[0].body.difficulty, 'A2');
+  assert.notEqual(creates[0].headers['Idempotency-Key'], acceptedGeneration.key);
+  assert.equal(calls.filter(c => c.key === 'GET /api/materials/12').length, 1);
+  assert.equal(JSON.parse(window.localStorage.getItem(userKey)).moduleId, 21);
+  assert.match(document.querySelector('.lesson-heading').textContent, /Second lesson/);
+});
+
+test('Обновление /lesson восстанавливает последний модуль, а не первый из карточки текста', async t => {
+  const replies = generatedLesson();
+  const calls = await render(t, '/lesson', {
+    ...replies,
+    'GET /api/modules/21': { id: 21, status: 'ready', title: 'Second lesson', difficulty: 'A2' },
+    'GET /api/modules/21/exercises?limit=20&offset=0': replies['GET /api/modules/20/exercises?limit=20&offset=0'],
+  }, session, { [userKey]: { ...acceptedGeneration, moduleId: 21, moduleRequestId: 9 } });
+  assert.equal(window.location.pathname, '/lesson');
+  assert.match(document.querySelector('.lesson-heading').textContent, /Second lesson/);
+  assert.ok(!calls.some(c => c.key.startsWith('POST') || c.key === 'GET /api/modules/20'));
+});
+
+test('Прерванное ожидание и повторное чтение после сетевой ошибки не создают новую задачу', async t => {
+  const replies = generatedLesson();
+  let reads = 0;
+  const calls = await render(t, '/generate', {
+    ...replies,
+    'GET /api/materials/12': () => {
+      reads++;
+      if (reads === 1) return Response.json({ id: 12, status: 'pending' });
+      if (reads === 2) throw new TypeError('Network interrupted');
+      return Response.json(replies['GET /api/materials/12']);
+    },
+  });
+  await click('.example-link');
+  await click('.generate');
+  await click('.feedback.working button');
+  assert.match(document.querySelector('.ui-generation').textContent, /Пауза/);
+  await click('.generate');
+  assert.match(document.querySelector('.ui-generation').textContent, /Ошибка/);
+  await click('.generate');
+  assert.equal(window.location.pathname, '/lesson');
+  assert.equal(reads, 3);
+  assert.equal(calls.filter(c => c.key.startsWith('POST')).length, 1);
+});
+
+test('Выход останавливает опрос пользователя. Другой аккаунт не получает его текст и урок', async t => {
+  const replies = generatedLesson();
+  const material = Promise.withResolvers();
+  const other = { ...user, id: 16, name: 'Another' };
+  const calls = await render(t, '/profile', {
+    'GET /api/me/profile': { learning_goals: [], preferences: {} },
+    'GET /api/materials/12': () => material.promise,
+    'POST /api/auth/login': { token: 'another-token', user: other },
+    'GET /api/me': () => Response.json(window.localStorage.getItem('lingoway.auth')?.includes('another-token') ? other : user),
+    'GET /api/placement-test/status': { completed: false },
+  }, session, { [userKey]: acceptedGeneration });
+  assert.match(document.querySelector('.ui-generation').textContent, /Подготовка/);
+  await click('.profile-hero button');
+  assert.equal(document.querySelector('.ui-generation'), null);
+  await input('email', 'other@example.org');
+  await input('password', 'example');
+  await click('.auth-submit');
+  await act(async () => material.resolve(Response.json(replies['GET /api/materials/12'])));
+  await click('a[href="/llm-testing"]');
+  assert.equal(document.querySelector('#material-text').value, '');
+  assert.equal(document.querySelector('.ui-generation'), null);
+  assert.deepEqual(calls.filter(c => c.key.startsWith('GET /api/materials')).map(c => c.headers.Authorization), ['Bearer test-token']);
+});
+
+test('Повреждённые ID в localStorage не используются для запросов', async t => {
+  const calls = await render(t, '/', {}, null, { [guestKey]: { ...acceptedGeneration, moduleId: '../me' } });
+  assert.equal(calls.length, 0);
+  assert.equal(document.querySelector('.ui-generation'), null);
+});
+
+for (const replacement of [null, { ...acceptedGeneration, materialId: 55, key: 'ce7f1e52-f95e-4d42-a466-e754d01bc112' }]) {
+  const action = replacement ? 'начала другую генерацию' : 'скрыла уведомление';
+  test(`Запоздалый опрос не возвращает старую запись, если другая вкладка ${action}`, async t => {
+    const material = Promise.withResolvers();
+    const replies = generatedLesson();
+    await render(t, '/', { ...replies, 'GET /api/materials/12': () => material.promise },
+      null, { [guestKey]: acceptedGeneration });
+    const expected = replacement && JSON.stringify(replacement);
+    if (expected) window.localStorage.setItem(guestKey, expected);
+    else window.localStorage.removeItem(guestKey);
+    await act(async () => window.dispatchEvent(new window.StorageEvent('storage', {
+      key: guestKey, oldValue: JSON.stringify(acceptedGeneration), newValue: expected,
+    })));
+    await act(async () => material.resolve(Response.json(replies['GET /api/materials/12'])));
+    assert.equal(window.localStorage.getItem(guestKey), expected);
+    assert.equal(document.querySelector('.ui-generation'), null);
+  });
+}
+
+test('Остановить ожидание можно только после 202 материала или повторного модуля', async t => {
+  const replies = generatedLesson();
+  const first = Promise.withResolvers();
+  const second = Promise.withResolvers();
+  const calls = await render(t, '/generate', {
+    ...replies,
+    'POST /api/materials': () => first.promise,
+    'POST /api/materials/12/modules': () => second.promise,
+    'GET /api/modules/21': { id: 21, status: 'generating' },
+  });
+  await click('.example-link');
+  await click('.generate');
+  assert.equal(document.querySelector('.feedback.working button').disabled, true);
+  await click('.feedback.working button');
+  assert.equal(window.localStorage.getItem(guestKey), null);
+  await act(async () => first.resolve(replies['POST /api/materials']));
+  assert.equal(window.location.pathname, '/lesson');
+  await click('.lesson-heading button');
+  await click('.generate');
+  assert.equal(document.querySelector('.feedback.working button').disabled, true);
+  await act(async () => second.resolve(Response.json({ llm_request: { id: 9 } }, {
+    status: 202, headers: { Location: '/api/modules/21' },
+  })));
+  assert.equal(document.querySelector('.feedback.working button').disabled, false);
+  await click('.feedback.working button');
+  assert.match(document.querySelector('.ui-generation').textContent, /Пауза/);
+  assert.equal(JSON.parse(window.localStorage.getItem(guestKey)).moduleId, 21);
+  assert.equal(calls.filter(c => c.key.startsWith('POST')).length, 2);
+});
+
 test('Гость создаёт упражнения, возвращается к ответам и получает разбор с пропусками', async t => {
   const calls = await render(t, '/llm-testing', generatedLesson());
   assert.equal(window.location.pathname, '/llm-testing');
@@ -114,7 +318,12 @@ test('Гость создаёт упражнения, возвращается �
   assert.match(document.querySelector('[role=alert]').textContent, /Добавьте английский текст/);
   await click('.example-link');
   await click('.generate');
-  assert.equal(calls.find(c => c.key === 'POST /api/materials/12/modules').body.difficulty, 'A2');
+  const plan = calls.find(c => c.key === 'POST /api/materials').body.module_plan;
+  assert.equal(plan.difficulty, 'auto');
+  assert.equal(plan.topic_id, 1);
+  assert.equal(plan.count, 8);
+  assert.ok(plan.types.includes('vocabulary_gap'));
+  assert.equal(calls.some(c => c.key === 'POST /api/materials/12/modules'), false);
   assert.equal(window.location.pathname, '/lesson');
   await click('.lesson-choice input');
   await click('.lesson-heading button');
@@ -232,9 +441,9 @@ test('JWT передаётся от загрузки файла до разбо�
   const protectedCalls = calls.filter(call => call.key !== 'GET /api/health');
   for (const call of protectedCalls) assert.equal(call.headers?.Authorization, 'Bearer test-token', call.key);
   const keys = calls.map(call => call.headers?.['Idempotency-Key']).filter(Boolean);
-  assert.equal(keys.length, 4);
-  assert.equal(new Set(keys).size, 3);
-  assert.equal(keys[2], keys[3]);
+  assert.equal(keys.length, 3);
+  assert.equal(new Set(keys).size, 2);
+  assert.equal(keys[1], keys[2]);
 });
 
 test('Переход из программы к уроку сохраняет формат ответа курсового API', async t => {

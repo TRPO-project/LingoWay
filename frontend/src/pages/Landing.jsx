@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
+import DocsFooter from '../components/DocsFooter.jsx';
 import './Landing.css';
 
 // API страницы: не используются.
@@ -63,6 +64,7 @@ export default function Landing() {
             </ul>
           </aside>
         </main>
+        <DocsFooter />
       </div>
     </div>
   );
