@@ -2,8 +2,10 @@ package materials
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -14,6 +16,7 @@ import (
 	"lingoway/internal/models/topics"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -45,6 +48,11 @@ type CreateTextMaterialInput struct {
 	Kind       models.MaterialKind `json:"kind"`
 	SourceText string              `json:"text"`
 	TopicID    *int64              `json:"topic_id,omitempty"`
+	ModulePlan *ModulePlan         `json:"module_plan,omitempty"`
+}
+
+type preparationParameters struct {
+	ModulePlan *ModulePlan `json:"module_plan,omitempty"`
 }
 
 // MaterialService сохраняет материалы и защищает от повторного создания в рамках
@@ -88,13 +96,26 @@ func (service *MaterialService) CreateTextMaterialAndQueuePreparation(ctx contex
 		if err := lockMaterialCreationByIdempotencyKey(transaction, ownerUserID, idempotencyKey); err != nil {
 			return err
 		}
-		lookupErr := transaction.Where("owner_user_id = ? AND request_key = ?", ownerUserID, idempotencyKey).First(&material).Error
+		// Воркер завершает подготовку и ставит модуль в очередь вместе. При повторе
+		// удерживаем состояние материала до чтения запроса и ссылок на модуль.
+		lookupErr := transaction.Clauses(clause.Locking{Strength: "SHARE"}).
+			Where("owner_user_id = ? AND request_key = ?", ownerUserID, idempotencyKey).First(&material).Error
 		if lookupErr == nil {
 			if !materialMatchesCreationInput(material, normalizedInput) {
 				return ErrMaterialIdempotencyConflict
 			}
-			return transaction.Where("owner_user_id = ? AND operation = ? AND request_key = ?",
-				ownerUserID, models.LLMPrepareMaterial, idempotencyKey).First(&preparationRequest).Error
+			if err := transaction.Where("owner_user_id = ? AND operation = ? AND request_key = ? AND material_id = ?",
+				ownerUserID, models.LLMPrepareMaterial, idempotencyKey, material.ID).First(&preparationRequest).Error; err != nil {
+				return err
+			}
+			var previous preparationParameters
+			if err := json.Unmarshal(preparationRequest.Parameters, &previous); err != nil {
+				return err
+			}
+			if !reflect.DeepEqual(previous.ModulePlan, normalizedInput.ModulePlan) {
+				return ErrMaterialIdempotencyConflict
+			}
+			return loadPlannedModuleLink(transaction, &material)
 		}
 		if !errors.Is(lookupErr, gorm.ErrRecordNotFound) {
 			return lookupErr
@@ -107,6 +128,15 @@ func (service *MaterialService) CreateTextMaterialAndQueuePreparation(ctx contex
 		if err := validateMaterialTopicExists(transaction, normalizedInput.TopicID); err != nil {
 			return err
 		}
+		if plan := normalizedInput.ModulePlan; plan != nil {
+			if err := validateMaterialTopicExists(transaction, &plan.TopicID); err != nil {
+				return err
+			}
+		}
+		parameters, err := json.Marshal(preparationParameters{ModulePlan: normalizedInput.ModulePlan})
+		if err != nil {
+			return err
+		}
 		material = llm.Material{
 			OwnerUserID: ownerUserID, RequestKey: idempotencyKey, TopicID: normalizedInput.TopicID,
 			Title: normalizedInput.Title, Kind: normalizedInput.Kind,
@@ -117,7 +147,7 @@ func (service *MaterialService) CreateTextMaterialAndQueuePreparation(ctx contex
 		}
 		preparationRequest = llm.LLMRequest{
 			OwnerUserID: ownerUserID, RequestKey: idempotencyKey, Operation: models.LLMPrepareMaterial,
-			MaterialID: &material.ID, Status: models.LLMQueued, Parameters: models.JSON(`{}`),
+			MaterialID: &material.ID, Status: models.LLMQueued, Parameters: models.JSON(parameters),
 			PromptVersion: generation.CEFRDetectionPromptVersion,
 		}
 		return transaction.Create(&preparationRequest).Error
@@ -138,10 +168,38 @@ func (service *MaterialService) GetMaterialByID(ctx context.Context, materialID 
 		return nil, ErrMaterialPreparationUnavailable
 	}
 	var material llm.Material
-	if err := restrictOwner(service.database.WithContext(ctx), "owner_user_id").First(&material, materialID).Error; err != nil {
+	db := service.database.WithContext(ctx)
+	if err := restrictOwner(db, "owner_user_id").First(&material, materialID).Error; err != nil {
 		return nil, mapDatabaseNotFoundError(err)
 	}
+	if err := loadPlannedModuleLink(db, &material); err != nil {
+		return nil, err
+	}
 	return &material, nil
+}
+
+// Ссылка ведёт именно к работе, поставленной при подготовке. Более поздние
+// ручные генерации по тому же тексту не должны её подменять. Оба ID из result
+// сверяем с реальными строками, владельцем и источником модуля.
+func loadPlannedModuleLink(db *gorm.DB, material *llm.Material) error {
+	if material.Status != models.MaterialReady {
+		return nil
+	}
+	var link struct{ ModuleID, ModuleRequestID *int64 }
+	err := db.Table("llm_requests AS p").
+		Select("g.module_id, g.id AS module_request_id").
+		Joins(`JOIN llm_requests AS g ON g.id = (p.result->>'module_request_id')::bigint
+			AND g.owner_user_id = p.owner_user_id AND g.operation = ?`, models.LLMGenerateModule).
+		Joins(`JOIN modules AS m ON m.id = g.module_id AND m.id = (p.result->>'module_id')::bigint
+			AND m.material_id = p.material_id AND m.created_by_user_id = p.owner_user_id`).
+		Where("p.owner_user_id = ? AND p.request_key = ? AND p.material_id = ? AND p.operation = ? AND p.status = ?",
+			material.OwnerUserID, material.RequestKey, material.ID, models.LLMPrepareMaterial, models.LLMSucceeded).
+		Scan(&link).Error
+	if err != nil {
+		return err
+	}
+	material.ModuleID, material.ModuleRequestID = link.ModuleID, link.ModuleRequestID
+	return nil
 }
 
 // GetLLMRequestByID читает состояние запроса владельца. HTTP-слой исключает
@@ -165,7 +223,7 @@ func normalizeAndValidateTextMaterialInput(input CreateTextMaterialInput) (Creat
 	titleCharacters := utf8.RuneCountInString(input.Title)
 	if !utf8.ValidString(input.Title) || strings.ContainsRune(input.Title, 0) ||
 		titleCharacters < 1 || titleCharacters > 200 || input.Kind != models.MaterialText ||
-		(input.TopicID != nil && *input.TopicID <= 0) {
+		(input.TopicID != nil && *input.TopicID <= 0) || (input.ModulePlan != nil && !input.ModulePlan.valid()) {
 		return CreateTextMaterialInput{}, ErrInvalidMaterialInput
 	}
 	normalizedText, err := NormalizeAndValidateText(input.SourceText)
@@ -191,7 +249,7 @@ func materialMatchesCreationInput(material llm.Material, input CreateTextMateria
 
 func validateMaterialTopicExists(transaction *gorm.DB, topicID *int64) error {
 	if topicID != nil {
-		if err := transaction.Select("id").First(&topics.Topic{}, *topicID).Error; err != nil {
+		if err := transaction.Clauses(clause.Locking{Strength: "KEY SHARE"}).Select("id").First(&topics.Topic{}, *topicID).Error; err != nil {
 			return mapDatabaseNotFoundError(err)
 		}
 	}

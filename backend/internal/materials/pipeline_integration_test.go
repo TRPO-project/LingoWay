@@ -1,6 +1,7 @@
 package materials
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -77,6 +78,82 @@ func pipelineClient(t *testing.T) *generation.ChatCompletionClient {
 func TestLLMPipelinePostgres(t *testing.T) {
 	t.Run("guest", func(t *testing.T) { testLLMPipeline(t, false) })
 	t.Run("personal", func(t *testing.T) { testLLMPipeline(t, true) })
+}
+
+func TestPlannedModulePostgres(t *testing.T) {
+	for _, removed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("topicRemoved=%t", removed), func(t *testing.T) {
+			tx := testQueueDB(t)
+			ctx := t.Context()
+			client := pipelineClient(t)
+			service := NewMaterialService(tx, client)
+			const key = "6a33d095-1f12-4045-806a-0da0bcf72ea0"
+			topic := topics.Topic{Slug: "temporary-plan", Name: "Temporary"}
+			if err := tx.Create(&topic).Error; err != nil {
+				t.Fatal(err)
+			}
+			input := CreateTextMaterialInput{
+				Title: " Reading ", Kind: models.MaterialText, SourceText: "We read books.",
+				ModulePlan: &ModulePlan{TopicID: topic.ID, Difficulty: models.LevelB2, Count: 2,
+					Types: []models.ExerciseType{models.ExerciseVocabularyGap, models.ExerciseComprehensionQuestion}},
+			}
+			requestCtx, cancel := context.WithCancel(ctx)
+			material, request, err := service.CreateTextMaterialAndQueuePreparation(requestCtx, key, input)
+			cancel() // После 202 клиент может отключиться. Воркер читает план из БД.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if removed {
+				if err := tx.Delete(&topic).Error; err != nil {
+					t.Fatal(err)
+				}
+				if _, _, err := service.CreateTextMaterialAndQueuePreparation(ctx, "618c570f-86f9-4bab-9408-996cb4a764e1", input); !errors.Is(err, ErrResourceNotFound) {
+					t.Fatalf("new plan with missing topic: %v", err)
+				}
+			}
+			worker := NewPreparationWorker(NewMaterialService(tx, client), LLMWorkerOptions{MaxAttempts: 1})
+			claimed, err := claimNextLLMRequest(ctx, tx, models.LLMPrepareMaterial, time.Minute, "test", "test")
+			if err != nil || claimed == nil || claimed.ID != request.ID {
+				t.Fatalf("claim: %+v, %v", claimed, err)
+			}
+			if err := worker.savePreparationOutcome(ctx, claimed, models.LevelA2, nil); err != nil {
+				t.Fatal(err)
+			}
+			if err := worker.savePreparationOutcome(ctx, claimed, models.LevelA2, nil); !errors.Is(err, errLLMRequestLeaseLost) {
+				t.Fatalf("duplicate completion accepted: %v", err)
+			}
+			prepared, err := service.GetMaterialByID(ctx, material.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var modules []topics.Module
+			if err := tx.Where("material_id = ?", material.ID).Find(&modules).Error; err != nil {
+				t.Fatal(err)
+			}
+			if removed {
+				if len(modules) != 0 || prepared.Status != models.MaterialFailed || prepared.ErrorCode == nil ||
+					*prepared.ErrorCode != "LLM_INVALID_INPUT" || prepared.ModuleID != nil || prepared.ModuleRequestID != nil {
+					t.Fatalf("removed topic: %+v, %+v", prepared, modules)
+				}
+				return
+			}
+			if len(modules) != 1 || prepared.ModuleID == nil || *prepared.ModuleID != modules[0].ID || prepared.ModuleRequestID == nil ||
+				prepared.Level == nil || *prepared.Level != models.LevelA2 || modules[0].Difficulty != models.LevelB2 ||
+				modules[0].Title != "Reading" || modules[0].CreatedByUserID == nil || *modules[0].CreatedByUserID != material.OwnerUserID {
+				t.Fatalf("planned module: %+v, %+v", prepared, modules)
+			}
+			// Вторая ручная генерация не должна заменить ссылку на первую автоматическую.
+			manual := input.ModulePlan.moduleInput("Extra", models.LevelA2)
+			if _, _, err := NewModuleGenerationService(tx, client).CreateGeneratedModule(ctx, material.ID, key, manual); err != nil {
+				t.Fatal(err)
+			}
+			replay, done, err := NewMaterialService(tx, nil).CreateTextMaterialAndQueuePreparation(ctx, key, input)
+			if err != nil || done.ID != request.ID || replay.ID != material.ID || replay.ModuleID == nil || *replay.ModuleID != modules[0].ID ||
+				replay.ModuleRequestID == nil || *replay.ModuleRequestID != *prepared.ModuleRequestID {
+				t.Fatalf("replayed plan: %+v, %+v, %v", replay, done, err)
+			}
+		})
+	}
 }
 
 func testLLMPipeline(t *testing.T, signedIn bool) {

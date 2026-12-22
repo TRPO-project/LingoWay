@@ -32,6 +32,11 @@ type Material struct {
 	ErrorCode        *string               `gorm:"column:error_code;type:text" json:"error_code,omitempty"`
 	CreatedAt        time.Time             `gorm:"column:created_at;type:timestamptz;not null;default:now();autoCreateTime:false" json:"created_at"`
 
+	// Ссылки на автоматическую генерацию читаются из результата подготовки.
+	// В самой таблице materials эти поля не хранятся.
+	ModuleID        *int64 `gorm:"-" json:"-"`
+	ModuleRequestID *int64 `gorm:"-" json:"-"`
+
 	// Связи загружаются явно через Preload; не включаем учётные записи в JSON.
 	OwnerUser *users.User   `gorm:"foreignKey:OwnerUserID;references:ID" json:"-"`
 	Topic     *topics.Topic `gorm:"foreignKey:TopicID;references:ID" json:"-"`

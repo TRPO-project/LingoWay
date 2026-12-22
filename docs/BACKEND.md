@@ -214,22 +214,38 @@
 | Этап | Адрес в `/api` | Где искать код |
 |---|---|---|
 | Предпросмотр файла | `POST /materials/extract` | [`text_import.go`](../backend/internal/materials/text_import.go) принимает TXT, MD или DOCX до 2 МиБ. [`docx_text_extractor.go`](../backend/internal/materials/docx_text_extractor.go) разбирает документ в памяти. [`text_validation.go`](../backend/internal/materials/text_validation.go) проверяет UTF-8 и ограничивает итог 20 000 символов |
-| Подготовка текста | `POST /materials`, `GET /materials/:material_id` | [`material_handlers.go`](../backend/internal/httpapi/material_handlers.go) принимает `kind=text`. [`material_service.go`](../backend/internal/materials/material_service.go) сохраняет источник и работу `prepare_material`. Предпросмотр файла сам по себе этих записей не создаёт |
-| Создание модуля | `POST /materials/:material_id/modules`, `GET /modules/:module_id` | [`module_generation_handlers.go`](../backend/internal/httpapi/module_generation_handlers.go) и [`module_generation_service.go`](../backend/internal/materials/module_generation_service.go) проверяют готовность материала, тему, уровень, число и типы заданий, сохраняют модуль и работу `generate_module` |
+| Подготовка текста | `POST /materials`, `GET /materials/:material_id` | [`material_handlers.go`](../backend/internal/httpapi/material_handlers.go) принимает `kind=text` и необязательный `module_plan`. [`material_service.go`](../backend/internal/materials/material_service.go) сохраняет источник и работу `prepare_material`. Предпросмотр файла сам по себе этих записей не создаёт |
+| Запуск по плану | `GET /modules/:module_id` после успешной подготовки | [`preparation_queue.go`](../backend/internal/materials/preparation_queue.go) создаёт модуль и ставит `generate_module` в очередь. Клиент получает `module_id` из готового материала |
+| Отдельное создание модуля | `POST /materials/:material_id/modules`, `GET /modules/:module_id` | [`module_generation_handlers.go`](../backend/internal/httpapi/module_generation_handlers.go) и [`module_generation_service.go`](../backend/internal/materials/module_generation_service.go) проверяют готовность материала, тему, уровень, число и типы заданий, сохраняют дополнительный модуль и работу `generate_module` |
 | Опрос очереди | `GET /llm-requests/:request_id` | [`material_http_responses.go`](../backend/internal/httpapi/material_http_responses.go) возвращает статус и безопасное описание ошибки. ID запроса отличается от ID материала и модуля |
 | Прохождение | `GET /modules/:module_id/exercises`, `POST /modules/:module_id/results` | [`module_generation_responses.go`](../backend/internal/httpapi/module_generation_responses.go) определяет публичные поля заданий. [`module_results.go`](../backend/internal/materials/module_results.go) сверяет ответы сразу для всего набора, учитывает пропуски и отдаёт разбор |
 
-Два запроса создания требуют `Idempotency-Key` в формате UUID. Для повтора одной операции после потери связи сохраните ключ и тело неизменными. Для следующей операции используйте новый ключ. Ответ `202` подтверждает приём работы. Подготовка текста и генерация завершаются позже.
+### Как обработчики продолжают генерацию без браузера
+
+1. В `CreateTextMaterialAndQueuePreparation` сервер проверяет необязательный [план первого урока](CONTRACTS.md#первый-урок-в-фоне) и сохраняет его в параметрах `prepare_material`. После ответа `202` клиент может закрыть страницу. Оба этапа выполняют воркеры Go.
+2. При успешной оценке уровня `markMaterialPreparationSucceeded` повторно проверяет тему. Функция `ModulePlan.moduleInput` берёт название из материала. Если план содержит `difficulty="auto"`, она подставляет оценку CEFR текста. Указанный вручную уровень сохраняется без изменения.
+3. В той же транзакции `enqueueGeneratedModule` создаёт модуль и работу `generate_module`. В [итог подготовки](DATABASE.md#план-и-запуск-модуля) записываются ID модуля и новой работы. При откате транзакции готовый материал без запланированного модуля не появится.
+4. При чтении материала `loadPlannedModuleLink` сверяет эти ID с владельцем и источником. Обработчик возвращает `module_id` для получения модуля и `module_request_id` для диагностики очереди. Клиенту достаточно опрашивать `GET /api/modules/:module_id`. **Второй POST для первого урока не нужен.**
+
+Если план отсутствует, подготовка заканчивается определением CEFR. Для выбора параметров после подготовки или для ещё одного урока по тому же тексту используйте отдельный `POST /api/materials/:material_id/modules`. Этот путь вызывает ту же `enqueueGeneratedModule` с готовым текстом и явным уровнем A1–C2. Запрос к модели для оценки уровня не повторяется.
+
+Каждый создающий POST требует UUID в `Idempotency-Key`. Для повтора после потери связи сохраните ключ и тело, включая порядок типов в плане. Изменение плана при прежнем ключе даёт `409 IDEMPOTENCY_CONFLICT`. Для следующего набора используйте новый ключ и адрес из нового `Location`.
+
+В браузере [GenerationContext.jsx](../frontend/src/features/llm-testing/GenerationContext.jsx) поддерживает [статус рядом с профилем](LLM_MATERIALS.md#фоновая-генерация) после ухода из редактора. [generation.js](../frontend/src/features/llm-testing/generation.js) восстанавливает работу из проверенных ID и запрашивает актуальные данные у сервера. Для повторного набора сохранённый ID его модуля имеет приоритет над `module_id` из первоначального плана.
+
+### Проверка ответов и сохранение попытки
 
 Для вошедшего ученика [`module_attempts.go`](../backend/internal/materials/module_attempts.go) записывает результаты в `answers` по одной строке на задание, включая пропуски. Общий `response.attempt_key` связывает строки одной попытки. В `POST /api/modules/:module_id/results` ключ `Idempotency-Key` опционален. С тем же ключом и теми же ответами повторная отправка не меняет статистику. Без ключа каждая отправка создаёт новую попытку.
 
 Закрытые ответы получают оценку 0 или 1, открытые — статус `self_review` для сверки с критериями, пропуски — `skipped`. В личный словарь автоматически попадают слова из проверенных заданий на лексику. Запись ответов и обновление словаря выполняются в одной транзакции.
 
+### Очередь и вызов модели
+
 В [`materials/llm_worker.go`](../backend/internal/materials/llm_worker.go) находится общий цикл опроса. [`llm_request_queue.go`](../backend/internal/materials/llm_request_queue.go) выбирает доступную запись с `FOR UPDATE SKIP LOCKED`, записывает токен и срок аренды. Вызов модели выполняется вне этой транзакции. При сохранении проверяется, что аренда ещё действительна. Такой порядок защищает от записи запоздалого результата, если запрос уже перешёл другому обработчику.
 
 | Операция | Вызов модели | Сохранение итога |
 |---|---|---|
-| `prepare_material` | [`preparation_worker.go`](../backend/internal/materials/preparation_worker.go) вызывает [`DetectCEFRLevel`](../backend/internal/generation/cefr_level_client.go) | [`preparation_queue.go`](../backend/internal/materials/preparation_queue.go) обновляет материал вместе с записью очереди |
+| `prepare_material` | [`preparation_worker.go`](../backend/internal/materials/preparation_worker.go) вызывает [`DetectCEFRLevel`](../backend/internal/generation/cefr_level_client.go) | [`preparation_queue.go`](../backend/internal/materials/preparation_queue.go) обновляет материал вместе с записью очереди. При наличии плана запускает модуль |
 | `generate_module` | [`module_generation_worker.go`](../backend/internal/materials/module_generation_worker.go) вызывает [`GenerateExercises`](../backend/internal/generation/exercise_generation_client.go) | [`module_generation_queue.go`](../backend/internal/materials/module_generation_queue.go) записывает все задания, публикует модуль и завершает запрос в одной транзакции |
 
 Для пошаговой проверки очереди вызывайте экспортированные методы `PreparationWorker.ProcessNextPreparationRequest(ctx)` и `ModuleGenerationWorker.ProcessNextModuleGenerationRequest(ctx)`. Каждый возвращает `(bool, error)`. Значение `true` означает, что обработчик взял работу. Итог смотрите в `llm_requests.status`, поскольку обработчик мог сохранить ошибку провайдера или назначить повтор. При пустой очереди или отсутствии настроенного клиента возвращается `false, nil`. В запущенном приложении те же методы вызывает цикл `RunUntilStopped`.
@@ -319,5 +335,6 @@ go test -count=1 ./...
 | Каталог виден, но в программе нет уроков | Проверьте `users.level`, `generated_at`, выбранные темы и состав `course_modules`. Тексты из `catalog_materials` автоматически в программу не включаются |
 | Урок есть, но запрос по его ID даёт `404` | Сверьте пользователя, путь `/lessons` или `/modules` и наличие записи в `user_program_modules`. После пересборки старый урок мог выйти из программы |
 | Генерация вернула `503` | Проверьте сообщение запуска о фоновых обработчиках, наличие ключей и передачу сервисов через `RouterOptions`. В тестах `NewRouter(db)` без опций оставляет сервисы материалов пустыми |
+| Материал уже `ready`, а упражнений нет | Проверьте, был ли в первом POST `module_plan`. С ним читайте модуль по `module_id`, а при отдельном запуске — по адресу из ответа на создание модуля. [SQL для проверки связи](DATABASE.md#план-и-запуск-модуля) показывает оба этапа |
 | Принятый запрос долго не завершается | Прочитайте `GET /api/llm-requests/:request_id`, затем проверьте в БД `status`, `available_at`, `attempt_count`, `lease_expires_at` и `error_code`. Не выводите ключи провайдера и исходные тексты в логи |
 | Модификация SQL или инструкции не видна | Проверьте, что бинарный файл или образ бэкенда пересобран после изменения встроенных файлов, и выясните, какая версия инструкции записана в очереди |

@@ -3,12 +3,14 @@ package materials
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"lingoway/internal/generation"
 	"lingoway/internal/models"
 	"lingoway/internal/models/llm"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // savePreparationOutcome выбирает один итог: повтор, успех или окончательную ошибку.
@@ -30,18 +32,52 @@ func (worker *PreparationWorker) savePreparationOutcome(ctx context.Context, cla
 }
 
 func markMaterialPreparationSucceeded(transaction *gorm.DB, activeRequest *llm.LLMRequest, detectedLevel models.CEFRLevel) error {
+	var parameters preparationParameters
+	if err := json.Unmarshal(activeRequest.Parameters, &parameters); err != nil {
+		return markMaterialPreparationFailed(transaction, activeRequest, &generation.LLMProviderError{Code: "LLM_INVALID_INPUT"})
+	}
+	if plan := parameters.ModulePlan; plan != nil {
+		// За время запроса к модели администратор мог удалить тему плана.
+		// Снова проверяем её и удерживаем до создания модуля с внешним ключом.
+		if !plan.valid() {
+			return markMaterialPreparationFailed(transaction, activeRequest, &generation.LLMProviderError{Code: "LLM_INVALID_INPUT"})
+		}
+		if err := validateMaterialTopicExists(transaction, &plan.TopicID); err != nil {
+			if errors.Is(err, ErrResourceNotFound) {
+				return markMaterialPreparationFailed(transaction, activeRequest, &generation.LLMProviderError{Code: "LLM_INVALID_INPUT"})
+			}
+			return err
+		}
+	}
 	// Модель определяет только CEFR. Текст копируется из сохранённого источника,
 	// поэтому пересказ или выдуманный текст модели не попадёт в материал.
 	materialUpdates := map[string]any{
 		"status": models.MaterialReady, "level": detectedLevel,
 		"error_code": nil, "extracted_text": gorm.Expr("source_text"),
 	}
-	if err := transaction.Model(&llm.Material{}).
+	var material llm.Material
+	update := transaction.Model(&material).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}, {Name: "title"}, {Name: "owner_user_id"}}}).
 		Where("id = ? AND owner_user_id = ?", *activeRequest.MaterialID, activeRequest.OwnerUserID).
-		Updates(materialUpdates).Error; err != nil {
-		return err
+		Updates(materialUpdates)
+	if update.Error != nil {
+		return update.Error
 	}
-	resultSummary, err := json.Marshal(map[string]any{"material_id": *activeRequest.MaterialID, "level": detectedLevel})
+	if update.RowsAffected != 1 {
+		return ErrResourceNotFound
+	}
+	summary := map[string]any{"material_id": material.ID, "level": detectedLevel}
+	if plan := parameters.ModulePlan; plan != nil {
+		// Подготовка, модуль и следующая работа фиксируются одновременно.
+		// Потеря аренды при completeLLMRequest откатывает и постановку в очередь.
+		module, job, err := enqueueGeneratedModule(transaction, material, plan.moduleInput(material.Title, detectedLevel), "")
+		if err != nil {
+			return err
+		}
+		summary["module_id"] = module.ID
+		summary["module_request_id"] = job.ID
+	}
+	resultSummary, err := json.Marshal(summary)
 	if err != nil {
 		return err
 	}

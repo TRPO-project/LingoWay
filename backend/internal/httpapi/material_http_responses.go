@@ -17,27 +17,31 @@ import (
 // адрес источника и служебные метаданные, которых нет в HTTP-контракте.
 // Доступ к ExtractedText проверяет сервис по владельцу до формирования ответа.
 type materialResponse struct {
-	ID            int64                      `json:"id"`
-	Title         string                     `json:"title"`
-	TopicID       *int64                     `json:"topic_id"`
-	Kind          models.MaterialKind        `json:"kind"`
-	Status        models.MaterialStatus      `json:"status"`
-	Level         *models.CEFRLevel          `json:"level"`
-	ExtractedText *string                    `json:"extracted_text"`
-	CreatedAt     time.Time                  `json:"created_at"`
-	Error         *llmRequestFailureResponse `json:"error,omitempty"`
+	ID              int64                      `json:"id"`
+	Title           string                     `json:"title"`
+	TopicID         *int64                     `json:"topic_id"`
+	Kind            models.MaterialKind        `json:"kind"`
+	Status          models.MaterialStatus      `json:"status"`
+	Level           *models.CEFRLevel          `json:"level"`
+	ExtractedText   *string                    `json:"extracted_text"`
+	ModuleID        *int64                     `json:"module_id,omitempty"`
+	ModuleRequestID *int64                     `json:"module_request_id,omitempty"`
+	CreatedAt       time.Time                  `json:"created_at"`
+	Error           *llmRequestFailureResponse `json:"error,omitempty"`
 }
 
 func newMaterialResponse(material *llm.Material) materialResponse {
 	response := materialResponse{
-		ID:            material.ID,
-		Title:         material.Title,
-		TopicID:       material.TopicID,
-		Kind:          material.Kind,
-		Status:        material.Status,
-		Level:         material.Level,
-		ExtractedText: material.ExtractedText,
-		CreatedAt:     material.CreatedAt,
+		ID:              material.ID,
+		Title:           material.Title,
+		TopicID:         material.TopicID,
+		Kind:            material.Kind,
+		Status:          material.Status,
+		Level:           material.Level,
+		ExtractedText:   material.ExtractedText,
+		ModuleID:        material.ModuleID,
+		ModuleRequestID: material.ModuleRequestID,
+		CreatedAt:       material.CreatedAt,
 	}
 	if material.Status == models.MaterialFailed {
 		response.Error = describeLLMRequestFailure(models.LLMPrepareMaterial, material.ErrorCode)
@@ -152,7 +156,7 @@ func writeTextImportError(requestContext *gin.Context, err error) {
 func writeMaterialServiceError(requestContext *gin.Context, err error) {
 	switch {
 	case errors.Is(err, materials.ErrInvalidMaterialInput):
-		writeAPIError(requestContext, http.StatusUnprocessableEntity, "INVALID_INPUT", "Проверьте данные материала и тему.")
+		writeAPIError(requestContext, http.StatusUnprocessableEntity, "INVALID_INPUT", "Проверьте данные материала, тему и параметры упражнений.")
 	case errors.Is(err, materials.ErrMaterialIdempotencyConflict):
 		writeAPIError(requestContext, http.StatusConflict, "IDEMPOTENCY_CONFLICT", "Этот Idempotency-Key уже использован с другими данными.")
 	case errors.Is(err, materials.ErrResourceNotFound):

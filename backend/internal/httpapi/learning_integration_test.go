@@ -165,6 +165,11 @@ func TestLearningFlowPostgres(t *testing.T) {
 }
 
 func TestPersonalGenerationHTTPPostgres(t *testing.T) {
+	t.Run("manual", func(t *testing.T) { testPersonalGeneration(t, false) })
+	t.Run("background", func(t *testing.T) { testPersonalGeneration(t, true) })
+}
+
+func testPersonalGeneration(t *testing.T, background bool) {
 	tx := testdb.Open(t)
 	t.Setenv("JWT_SECRET", "local-httptest-only")
 	replies := []string{`{"level":"A2"}`, `{"exercises":[
@@ -195,12 +200,30 @@ func TestPersonalGenerationHTTPPostgres(t *testing.T) {
 	owner := guest.register("owner@example.invalid")
 	other := guest.register("other@example.invalid")
 	const key = "2d050964-0691-4094-a666-9069b829a952"
+	var topicID int64
+	if err := tx.Raw("SELECT id FROM topics ORDER BY id LIMIT 1").Scan(&topicID).Error; err != nil {
+		t.Fatal(err)
+	}
 	const text = `{"kind":"text","title":"Books","text":"We read books. Yesterday I bought a book."}`
+	payload := text
+	if background {
+		payload = strings.TrimSuffix(text, "}") + fmt.Sprintf(`,"module_plan":{"topic_id":%d,"difficulty":"auto","count":2,"types":["vocabulary_gap","grammar_tense"]}}`, topicID)
+		owner.call("POST", "/materials", strings.Replace(payload, "auto", "B4", 1), 422, nil, key)
+		owner.call("POST", "/materials", strings.Replace(payload, `"count":2`, `"count":1`, 1), 422, nil, key)
+	}
 	var source struct {
 		Material materialResponse
 		Request  llmRequestResponse `json:"llm_request"`
 	}
-	owner.call("POST", "/materials", text, 202, &source, key)
+	owner.call("POST", "/materials", payload, 202, &source, key)
+	if source.Material.ModuleID != nil || source.Material.ModuleRequestID != nil {
+		t.Fatal("module linked before preparation")
+	}
+	if background {
+		owner.call("POST", "/materials", text, 409, nil, key)
+		owner.call("POST", "/materials", strings.Replace(payload, "auto", "A2", 1), 409, nil, key)
+		owner.call("POST", "/materials", strings.Replace(payload, `"vocabulary_gap","grammar_tense"`, `"grammar_tense","vocabulary_gap"`, 1), 409, nil, key)
+	}
 	opts := materials.LLMWorkerOptions{LLMRequestTimeout: 5 * time.Second, MaxAttempts: 1}
 	if ok, err := materials.NewPreparationWorker(prep, opts).ProcessNextPreparationRequest(t.Context()); !ok || err != nil {
 		t.Fatal(ok, err)
@@ -217,17 +240,38 @@ func TestPersonalGenerationHTTPPostgres(t *testing.T) {
 	if prepared.Level == nil || *prepared.Level != "A2" {
 		t.Fatalf("unexpected assessment %+v", prepared)
 	}
-	var topicID int64
-	if err := tx.Raw("SELECT id FROM topics ORDER BY id LIMIT 1").Scan(&topicID).Error; err != nil {
-		t.Fatal(err)
+	var moduleID int64
+	if background {
+		if prepared.ModuleID == nil || prepared.ModuleRequestID == nil || prepared.ExtractedText == nil || *prepared.ExtractedText != "We read books. Yesterday I bought a book." {
+			t.Fatalf("missing background details: %+v", prepared)
+		}
+		moduleID = *prepared.ModuleID
+		jobPath := fmt.Sprintf("/llm-requests/%d", *prepared.ModuleRequestID)
+		other.call("GET", jobPath, "", 404, nil)
+		var job llmRequestResponse
+		owner.call("GET", jobPath, "", 200, &job)
+		if job.Status != "queued" || job.Operation != "generate_module" || job.ModuleID == nil || *job.ModuleID != moduleID {
+			t.Fatalf("unexpected background job: %+v", job)
+		}
+	} else {
+		if prepared.ModuleID != nil || prepared.ModuleRequestID != nil {
+			t.Fatal("unexpected automatic generation")
+		}
+		plan := fmt.Sprintf(`{"title":"Books","topic_id":%d,"difficulty":"A2","count":2,"types":["vocabulary_gap","grammar_tense"]}`, topicID)
+		var created struct{ Module generatedModuleResponse }
+		owner.call("POST", path+"/modules", strings.Replace(plan, "A2", "auto", 1), 422, nil, key)
+		owner.call("POST", path+"/modules", plan, 202, &created, key)
+		moduleID = created.Module.ID
 	}
-	plan := fmt.Sprintf(`{"title":"Books","topic_id":%d,"difficulty":"A2","count":2,"types":["vocabulary_gap","grammar_tense"]}`, topicID)
-	var created struct{ Module generatedModuleResponse }
-	owner.call("POST", path+"/modules", plan, 202, &created, key)
 	if ok, err := materials.NewModuleGenerationWorker(gen, opts).ProcessNextModuleGenerationRequest(t.Context()); !ok || err != nil {
 		t.Fatal(ok, err)
 	}
-	mod := fmt.Sprintf("/modules/%d", created.Module.ID)
+	mod := fmt.Sprintf("/modules/%d", moduleID)
+	var module generatedModuleResponse
+	owner.call("GET", mod, "", 200, &module)
+	if module.Status != "ready" || module.Difficulty != "A2" || module.Title != "Books" || module.TopicID != topicID {
+		t.Fatalf("unexpected generated module: %+v", module)
+	}
 	var page struct{ Items []map[string]any }
 	owner.call("GET", mod+"/exercises", "", 200, &page)
 	if len(page.Items) != 2 {
