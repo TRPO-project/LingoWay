@@ -123,7 +123,7 @@ func loadActivityTimestamps(db *gorm.DB, userID int64) ([]time.Time, error) {
 	err := db.Raw(`
 		SELECT created_at AS ts FROM public.course_exercise_attempts WHERE user_id = @user
 		UNION ALL
-		SELECT created_at AS ts FROM public.answers WHERE user_id = @user
+		SELECT created_at AS ts FROM public.answers WHERE user_id = @user AND status <> 'skipped'
 		UNION ALL
 		SELECT last_reviewed_at AS ts FROM public.user_dictionary_words WHERE user_id = @user
 		UNION ALL

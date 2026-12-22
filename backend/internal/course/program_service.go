@@ -10,6 +10,7 @@ import (
 	"lingoway/internal/models"
 	"lingoway/internal/models/topics"
 	"lingoway/internal/models/users"
+	"lingoway/internal/progress"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -370,7 +371,18 @@ func (s *ProgramService) SubmitAnswer(ctx context.Context, userID, moduleID, exe
 		UserID: userID, ModuleID: moduleID, ExerciseID: exerciseID,
 		Response: response, IsCorrect: correct, CreatedAt: time.Now().UTC(),
 	}
-	if err := db.Create(&attempt).Error; err != nil {
+	// Попытка и повторение целевых слов должны сохраниться вместе.
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&attempt).Error; err != nil {
+			return err
+		}
+		_, err := progress.NewService(tx).RecordExerciseResult(ctx, userID, progress.ExerciseRecordInput{
+			ExerciseType: exercise.Type, Level: exercise.Level, TopicID: &exercise.TopicID,
+			SourceCourseExerciseID: &exercise.ID, Content: exercise.Content,
+			AnswerKey: exercise.AnswerKey, IsCorrect: correct,
+		})
+		return err
+	}); err != nil {
 		return nil, err
 	}
 	return &AnswerResult{

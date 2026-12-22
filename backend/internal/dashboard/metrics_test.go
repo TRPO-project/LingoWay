@@ -121,6 +121,11 @@ func TestSkillsFromExerciseTypes(t *testing.T) {
 }
 
 func TestBuildTodayActions(t *testing.T) {
+	for _, action := range BuildTodayActions(TodayActionsInput{DailyTaskCompleted: true}) {
+		if action.ID == "choose-topics" && action.Href != "/profile" {
+			t.Fatalf("topic selection is in the profile: %+v", action)
+		}
+	}
 	actions := BuildTodayActions(TodayActionsInput{
 		ContinueLearning:   &ContinueLearning{LessonID: 12, Title: "Past Simple"},
 		DailyTaskCompleted: false,

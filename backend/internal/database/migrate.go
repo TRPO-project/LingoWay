@@ -78,7 +78,10 @@ func Migrate(ctx context.Context, db *gorm.DB) error {
 		if err := seedPlacementQuestions(tx); err != nil {
 			return err
 		}
-		return nil
+		if err := seedCourse(tx); err != nil {
+			return err
+		}
+		return seedCatalog(tx)
 	})
 }
 

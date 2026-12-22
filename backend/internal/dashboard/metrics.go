@@ -273,7 +273,7 @@ func BuildTodayActions(input TodayActionsInput) []TodayAction {
 			ID:    "choose-topics",
 			Kind:  "topics",
 			Title: "Выбрать темы обучения",
-			Href:  "/topics",
+			Href:  "/profile",
 		})
 	}
 

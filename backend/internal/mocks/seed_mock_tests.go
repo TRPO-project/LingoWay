@@ -14,7 +14,6 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 const (
@@ -24,11 +23,8 @@ const (
 	mockTopicID       = int64(1)
 )
 
-// seedMockTests добавляет мок-модули и упражнения из зарегистрированных фикстур
-// в обычные таблицы. Сейчас GET /api/modules/{id} и /exercises отдают только модули,
-// созданные из материала через LLM, поэтому мок-модули дополнительно получают
-// служебного владельца, материал и успешный llm_request. На реальном бэкенде тесты
-// должны быть обычными модулями программы обучения, без этого обходного пути.
+// seedMockTests записывает фикстуры в обычные таблицы с отдельным владельцем,
+// материалом и успешным llm_request. Уроки программы хранятся отдельно в course_modules.
 func seedMockTests(db *gorm.DB) error {
 	if db == nil {
 		return nil
@@ -49,17 +45,13 @@ func seedMockTests(db *gorm.DB) error {
 			err := tx.Where("id = ?", fixtureModule.ID).Take(&existing).Error
 			switch {
 			case err == nil:
-				if existing.Status == models.ModuleReady && isOwnedMockModule(existing, owner.ID, material.ID) {
-					if err := ensureMockLLMRequest(tx, owner.ID, fixtureModule.ID, now); err != nil {
-						return err
-					}
-					continue
+				if err := validateExistingMockModule(existing, owner.ID, material.ID); err != nil {
+					return err
 				}
-				// Старые версии мока создавали публичные модули без материала.
-				// Их нужно заменить, иначе реальные read-эндпоинты их не отдают.
-				if err := tx.Delete(&topics.Module{}, fixtureModule.ID).Error; err != nil {
-					return fmt.Errorf("remove incompatible mock module %d: %w", fixtureModule.ID, err)
+				if err := ensureMockLLMRequest(tx, owner.ID, fixtureModule.ID, now); err != nil {
+					return err
 				}
+				continue
 			case errors.Is(err, gorm.ErrRecordNotFound):
 				// Создаём ниже.
 			default:
@@ -108,7 +100,8 @@ func seedMockTests(db *gorm.DB) error {
 				})
 			}
 			if len(exerciseRows) > 0 {
-				if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&exerciseRows).Error; err != nil {
+				// Конфликт ID откатывает всю транзакцию вместо публикации неполного набора.
+				if err := tx.Create(&exerciseRows).Error; err != nil {
 					return fmt.Errorf("create mock exercises for module %d: %w", fixtureModule.ID, err)
 				}
 			}
@@ -128,9 +121,17 @@ func seedMockTests(db *gorm.DB) error {
 	})
 }
 
-func isOwnedMockModule(module topics.Module, ownerID, materialID int64) bool {
-	return module.CreatedByUserID != nil && *module.CreatedByUserID == ownerID &&
-		module.MaterialID != nil && *module.MaterialID == materialID
+// ID фикстур могут совпасть с обычными записями. Повторно используем только
+// опубликованный модуль служебного владельца из служебного материала.
+func validateExistingMockModule(module topics.Module, ownerID, materialID int64) error {
+	if module.CreatedByUserID == nil || *module.CreatedByUserID != ownerID ||
+		module.MaterialID == nil || *module.MaterialID != materialID {
+		return fmt.Errorf("mock module ID %d is already in use", module.ID)
+	}
+	if module.Status != models.ModuleReady {
+		return fmt.Errorf("existing mock module %d is not ready", module.ID)
+	}
+	return nil
 }
 
 func mockRequestKey(id int64) string {
