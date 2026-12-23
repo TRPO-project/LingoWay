@@ -1,0 +1,41 @@
+id,section,level,question_text,options,correct_answer,explanation
+G01,grammar,A1,Choose the correct form: She ___ a student.,is|are|am|be,is,"With 'she', use 'is'."
+G02,grammar,A1,My brother ___ coffee every morning.,drink|drinks|drinking|drank,drinks,Present Simple takes -s with he/she/it.
+G03,grammar,A1,They ___ in a small house.,live|lives|living|is living,live,Present Simple with 'they' takes the base form.
+G04,grammar,A1,___ you like tea?,Do|Does|Are|Is,Do,Questions in Present Simple with 'you' use 'Do'.
+G05,grammar,A2,We ___ to the museum yesterday.,go|gone|went|going,went,Use Past Simple for a completed past action.
+G06,grammar,A2,Look! The children ___ in the garden.,play|played|are playing|plays,are playing,'Look!' signals an action happening now.
+G07,grammar,A2,This book is ___ than that one.,interesting|more interesting|most interesting|interestinger,more interesting,Comparative form of a long adjective uses 'more'.
+G08,grammar,A2,She ___ her homework every evening.,do|does|doing|did,does,Present Simple with 'she' takes 'does'.
+G09,grammar,B1,"I ___ this film before, so I know the ending.",see|have seen|saw|am seeing,have seen,Present Perfect describes experience up to now.
+G10,grammar,B1,"If it rains tomorrow, we ___ at home.",stay|stayed|will stay|would stayed,will stay,"First conditional: if + Present Simple, will + base verb."
+G11,grammar,B1,I ___ when the phone rang.,read|was reading|have read|am reading,was reading,Past Continuous for an action in progress interrupted by another.
+G12,grammar,B1,She has worked here ___ 2019.,for|since|from|during,since,'Since' is used with a point in time.
+G13,grammar,B2,"By the time the meeting began, she ___ the report.",finished|has finished|had finished|was finish,had finished,Past Perfect marks an action completed before another past event.
+G14,grammar,B2,The new bridge ___ in 2022.,builds|was built|has build|built,was built,Use passive voice: was + past participle.
+G15,grammar,B2,"If I ___ more money, I would travel.",have|had|will have|would have,had,Second conditional uses Past Simple in the if-clause.
+G16,grammar,B2,The report ___ by the team last week.,wrote|was written|has written|is writing,was written,Passive voice in Past Simple: was + past participle.
+G17,grammar,C1,Rarely ___ such a convincing explanation.,I have heard|have I heard|I heard have|did I have heard,have I heard,Negative adverbials at the start trigger subject–auxiliary inversion.
+G18,grammar,C1,"If I had known, I ___ you.",would tell|would have told|had told|will tell,would have told,Third conditional: if + Past Perfect, would have + past participle.
+G19,grammar,C2,"If she had taken the earlier train, she ___ here now.",would be|will be|would have been|is,would be,Mixed conditional: past condition with a present result.
+G20,grammar,C2,___ had she finished speaking when the audience applauded.,Hardly|Scarcely|No sooner|Rarely,No sooner,'No sooner ... than' requires inversion and 'than'.
+V01,vocabulary,A1,Which word means 'a person you know and like'?,friend|ticket|weather|water,friend,A friend is a person you know and like.
+V02,vocabulary,A1,Choose the best word: I drink a glass of ___.,house|water|school|morning,water,Water is a drink.
+V03,vocabulary,A1,My ___ is very kind. She teaches children.,teacher|table|river|money,teacher,A teacher teaches children.
+V04,vocabulary,A1,I am ___ because I have no food.,hungry|happy|tall|clean,hungry,Hungry means needing food.
+V05,vocabulary,A2,The bus was so ___ that we had to stand.,crowded|careful|healthy|usual,crowded,Crowded means full of people.
+V06,vocabulary,A2,Can I ___ your dictionary until tomorrow?,borrow|arrive|repair|invite,borrow,Borrow means take something temporarily and return it.
+V07,vocabulary,A2,The weather is very ___ today; take an umbrella.,wet|dry|usual|cheap,wet,Wet means rainy or covered with water.
+V08,vocabulary,A2,We need to ___ a decision before Friday.,make|do|take|get,take,'Take a decision' is the correct collocation.
+V09,vocabulary,B1,A useful result or positive effect is a ___.,benefit|challenge|evidence|variety,benefit,A benefit is an advantage or positive effect.
+V10,vocabulary,B1,The new app is easy to use and very ___.,convenient|recently|typical|valuable,convenient,Convenient means easy or suitable to use.
+V11,vocabulary,B1,The team needs to ___ a solution to the problem.,find|make|do|take,find,'Find a solution' is the correct collocation.
+V12,vocabulary,B1,She has a lot of ___ in teaching English.,experience|experiment|expert|expression,experience,Experience means knowledge gained over time.
+V13,vocabulary,B2,The figures must be ___; even a small error matters.,accurate|ambiguous|crowded|usual,accurate,Accurate means correct and precise.
+V14,vocabulary,B2,The team adopted a new ___ to reduce delays.,strategy|assumption|circumstance|deference,strategy,A strategy is a planned way to achieve an aim.
+V15,vocabulary,B2,The company must ___ with safety regulations.,comply|apply|insist|rely,comply,'Comply with' is the correct collocation.
+V16,vocabulary,B2,The manager will ___ the new policy next week.,implement|imply|impose|impress,implement,Implement means to put a plan into action.
+V17,vocabulary,C1,The two statements directly ___ each other.,enhance|contradict|anticipate|derive,contradict,Contradict means to be in conflict with a statement.
+V18,vocabulary,C1,The report provides a ___ overview of the topic.,comprehensive|compelling|conventional|subsequent,comprehensive,Comprehensive means covering all aspects.
+V19,vocabulary,C2,The report uses obscure language that may ___ the main point.,elucidate|obfuscate|mitigate|sustain,obfuscate,Obfuscate means to make something unclear or confusing.
+V20,vocabulary,C2,The negotiator remained ___ despite the pressure.,intransigent|adroit|laconic|ostensible,intransigent,Intransigent means refusing to compromise.
