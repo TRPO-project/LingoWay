@@ -1,0 +1,746 @@
+word,pos,level,topic_tags,translation_ru,example
+apple,noun,A1,food,яблоко,I eat an apple.
+book,noun,A1,education,книга,This is my book.
+house,noun,A1,home,дом,My house is small.
+water,noun,A1,food,вода,I drink water.
+friend,noun,A1,people,друг,Tom is my friend.
+work,verb,A1,work,работать,I work every day.
+happy,adjective,A1,feelings,счастливый,She is happy.
+small,adjective,A1,description,маленький,It is a small bag.
+school,noun,A1,education,школа,We go to school.
+family,noun,A1,people,семья,My family is here.
+eat,verb,A1,food,есть,We eat lunch at home.
+go,verb,A1,travel,идти; ехать,I go to work.
+morning,noun,A1,time,утро,"Good morning, Anna."
+today,adverb,A1,time,сегодня,I am busy today.
+city,noun,A1,travel,город,This city is big.
+car,noun,A1,transport,машина,His car is red.
+open,verb,A1,daily_life,открывать,Please open the door.
+clean,adjective,A1,home,чистый,The room is clean.
+teacher,noun,A1,education,учитель,Our teacher is kind.
+like,verb,A1,free_time,нравиться; любить,I like music.
+arrive,verb,A2,travel,прибывать,The train will arrive at six.
+borrow,verb,A2,daily_life,брать взаймы,Can I borrow your pen?
+careful,adjective,A2,safety,осторожный,Be careful on the stairs.
+crowded,adjective,A2,travel,переполненный,The bus is crowded.
+decide,verb,A2,work,решать,We need to decide today.
+different,adjective,A2,work,разный; отличающийся,My new job is different.
+enough,determiner/adverb,A2,time,достаточно,We have enough time.
+explain,verb,A2,education,объяснять,Please explain the rule.
+healthy,adjective,A2,health,здоровый,Walking is healthy.
+invite,verb,A2,people,приглашать,I will invite my neighbours.
+journey,noun,A2,travel,путешествие; поездка,The journey takes two hours.
+message,noun,A2,technology,сообщение,I sent her a message.
+noisy,adjective,A2,city,шумный,The street is noisy at night.
+plan,noun/verb,A2,travel,план; планировать,We plan our trip.
+repair,verb,A2,technology,ремонтировать,They repair computers.
+return,verb,A2,daily_life,возвращаться; возвращать,I return home at five.
+spend,verb,A2,time,тратить; проводить,We spend time together.
+ticket,noun,A2,travel,билет,I bought a ticket online.
+usual,adjective,A2,daily_life,обычный,This is my usual route.
+weather,noun,A2,nature,погода,The weather is warm.
+achieve,verb,B1,work,достигать,She achieved her goal.
+benefit,noun/verb,B1,health,польза; приносить пользу,Exercise has many benefits.
+challenge,noun,B1,education,трудность; вызов,Learning a language is a challenge.
+communicate,verb,B1,work,общаться,Teams communicate online.
+convenient,adjective,B1,technology,удобный,The app is convenient to use.
+develop,verb,B1,education,развивать(ся),We develop new skills.
+environment,noun,B1,nature,окружающая среда,We should protect the environment.
+evidence,noun,B1,science,доказательство,There is evidence of progress.
+feature,noun,B1,technology,функция; особенность,The software has a useful feature.
+improve,verb,B1,education,улучшать,Practice can improve your writing.
+increase,verb/noun,B1,business,увеличивать(ся); рост,Prices may increase.
+opportunity,noun,B1,education,возможность,This course is a good opportunity.
+prevent,verb,B1,work,предотвращать,Planning helps prevent errors.
+require,verb,B1,work,требовать,The task requires attention.
+solution,noun,B1,work,решение,We found a simple solution.
+support,verb/noun,B1,people,поддерживать; поддержка,The team supports new learners.
+typical,adjective,B1,education,типичный,This is a typical example.
+valuable,adjective,B1,work,ценный,Feedback is valuable.
+variety,noun,B1,education,разнообразие,The course offers a variety of topics.
+recently,adverb,B1,time,недавно,I recently changed my job.
+accurate,adjective,B2,business,точный,The report provides accurate data.
+alternative,noun/adjective,B2,work,альтернатива; альтернативный,We need an alternative approach.
+assess,verb,B2,education,оценивать,Experts assess the results.
+assumption,noun,B2,science,предположение,That assumption may be wrong.
+circumstance,noun,B2,work,обстоятельство,The decision depends on the circumstances.
+considerable,adjective,B2,work,значительный,The project requires considerable effort.
+contribute,verb,B2,people,способствовать; вносить вклад,Everyone can contribute ideas.
+efficient,adjective,B2,work,эффективный,This is an efficient process.
+establish,verb,B2,business,создавать; устанавливать,They established clear rules.
+fundamental,adjective,B2,people,основополагающий,Trust is fundamental to teamwork.
+impact,noun/verb,B2,technology,влияние; влиять,Technology has an impact on work.
+maintain,verb,B2,work,поддерживать; сохранять,We maintain high standards.
+obtain,verb,B2,work,получать,Applicants must obtain permission.
+participate,verb,B2,education,участвовать,Students participate in discussions.
+priority,noun,B2,safety,приоритет,Safety is our priority.
+reliable,adjective,B2,technology,надёжный,We need reliable information.
+significant,adjective,B2,science,значительный,The change had a significant effect.
+strategy,noun,B2,business,стратегия,The company changed its strategy.
+transfer,verb/noun,B2,technology,переносить; передача,You can transfer the data securely.
+whereas,conjunction,B2,language,тогда как,"The first option is cheap, whereas the second is faster."
+ambiguous,adjective,C1,language,двусмысленный; неоднозначный,The instructions were deliberately ambiguous.
+anticipate,verb,C1,business,предвидеть; ожидать,We anticipate further changes.
+coherent,adjective,C1,education,связный; последовательный,Her argument was clear and coherent.
+compelling,adjective,C1,business,убедительный,The report makes a compelling case.
+comprehensive,adjective,C1,education,всесторонний,The review provides a comprehensive overview.
+contradict,verb,C1,science,противоречить,The results contradict the initial claim.
+conventional,adjective,C1,work,традиционный; общепринятый,They rejected conventional methods.
+derive,verb,C1,language,происходить; выводить,The term derives from Latin.
+diminish,verb,C1,science,уменьшать(ся),The risks diminish over time.
+enhance,verb,C1,technology,улучшать; усиливать,The update will enhance security.
+inevitable,adjective,C1,work,неизбежный,Some delays are inevitable.
+inherent,adjective,C1,business,присущий; неотъемлемый,There are inherent risks.
+justify,verb,C1,education,оправдывать; обосновывать,You must justify your choice.
+nevertheless,adverb,C1,language,тем не менее,"The task was difficult; nevertheless, we finished it."
+notion,noun,C1,education,понятие; представление,The notion is widely debated.
+subsequent,adjective,C1,science,последующий,Subsequent tests confirmed the result.
+sustain,verb,C1,technology,поддерживать; сохранять,The system must sustain heavy demand.
+underlying,adjective,C1,science,лежащий в основе,We need to identify the underlying cause.
+undergo,verb,C1,aviation,проходить; подвергаться,The aircraft will undergo inspection.
+validity,noun,C1,science,достоверность; обоснованность,The study questions the validity of the method.
+abstain,verb,C2,society,воздерживаться,Several members chose to abstain from voting.
+acquiesce,verb,C2,society,молча соглашаться,He eventually acquiesced to the proposal.
+adroit,adjective,C2,communication,ловкий; искусный,She gave an adroit response.
+albeit,conjunction,C2,language,хотя; пусть и,"The plan succeeded, albeit slowly."
+conjecture,noun/verb,C2,science,догадка; предполагать,Their explanation remains conjecture.
+deference,noun,C2,society,почтение; уважение,He spoke with deference to the chair.
+disparate,adjective,C2,science,разнородный; несопоставимый,The study combines disparate sources.
+elucidate,verb,C2,education,прояснять; разъяснять,The diagram helps elucidate the process.
+equivocal,adjective,C2,communication,неоднозначный; уклончивый,Her answer was equivocal.
+exacerbate,verb,C2,work,усугублять,Poor planning may exacerbate the problem.
+fastidious,adjective,C2,people,щепетильный; разборчивый,He is fastidious about details.
+intransigent,adjective,C2,business,непримиримый,The negotiator remained intransigent.
+laconic,adjective,C2,communication,немногословный,His reply was characteristically laconic.
+mitigate,verb,C2,business,смягчать; уменьшать,The measures may mitigate the impact.
+obfuscate,verb,C2,language,затемнять; запутывать,The wording seems designed to obfuscate.
+ostensible,adjective,C2,business,кажущийся; заявленный,The ostensible reason was cost.
+perfunctory,adjective,C2,communication,формальный; поверхностный,She offered a perfunctory apology.
+proliferate,verb,C2,technology,быстро распространяться,Online services continue to proliferate.
+recalcitrant,adjective,C2,science,непокорный; неподатливый,The recalcitrant material was hard to process.
+scrutinise,verb,C2,business,тщательно изучать,Auditors scrutinise every transaction.
+name,noun,A1,daily_life,имя,My name is Anna.
+cat,noun,A1,animals,кот,The cat is black.
+red,adjective,A1,description,красный,The car is red.
+run,verb,A1,health,бегать,I run in the park.
+day,noun,A1,time,день,It is a sunny day.
+big,adjective,A1,description,большой,This city is big.
+read,verb,A1,education,читать,I read a book.
+tea,noun,A1,food,чай,She drinks tea.
+bed,noun,A1,home,кровать,My bed is soft.
+boy,noun,A1,people,мальчик,The boy is tall.
+hot,adjective,A1,description,горячий,The tea is hot.
+street,noun,A2,city,улица,The street is quiet.
+choose,verb,A2,daily_life,выбирать,Choose a color.
+probably,adverb,A2,language,вероятно,It is probably true.
+cheap,adjective,A2,business,дешёвый,The ticket is cheap.
+polite,adjective,A2,people,вежливый,She is polite.
+health,noun,A2,health,здоровье,Health is important.
+luggage,noun,A2,travel,багаж,My luggage is heavy.
+schedule,noun,B1,work,расписание,The schedule is full.
+feedback,noun,B1,work,обратная связь,Feedback helps us improve.
+deadline,noun,B1,work,срок,The deadline is Friday.
+annual,adjective,B1,business,ежегодный,The annual report is ready.
+reduce,verb,B1,science,сокращать,We must reduce costs.
+confirm,verb,B1,business,подтверждать,Please confirm the booking.
+remote,adjective,B1,technology,удалённый,She works remotely.
+safety,noun,B1,aviation,безопасность,Safety comes first.
+approach,noun,B1,work,подход,We need a new approach.
+constraint,noun,B2,work,ограничение,Budget is a constraint.
+implement,verb,B2,technology,внедрять,We implement the update.
+compliance,noun,B2,business,соблюдение,Compliance is required.
+resource,noun,B2,business,ресурс,Resources are limited.
+framework,noun,B2,work,структура,The framework is clear.
+mitigation,noun,B2,safety,снижение риска,The mitigation plan is ready.
+stakeholder,noun,B2,business,заинтересованная сторона,Stakeholders approved the plan.
+substantiate,verb,C1,science,обосновывать,Please substantiate the claim.
+discrepancy,noun,C1,business,расхождение,There is a discrepancy in the data.
+notwithstanding,preposition,C1,language,несмотря на,Notwithstanding the delay, we finished.
+paradigm,noun,C1,science,парадигма,A new paradigm emerged.
+pragmatic,adjective,C1,work,прагматичный,She is pragmatic.
+reconcile,verb,C1,business,согласовывать,We need to reconcile the reports.
+constrain,verb,C1,work,ограничивать,Time constrains the project.
+ubiquitous,adjective,C2,technology,повсеместный,Smartphones are ubiquitous.
+ephemeral,adjective,C2,language,мимолётный,The trend is ephemeral.
+cogent,adjective,C2,communication,убедительный,The argument is cogent.
+pernicious,adjective,C2,society,пагубный,The effect is pernicious.
+quintessential,adjective,C2,language,типичный,It is the quintessential example.
+surreptitious,adjective,C2,society,тайный,The surreptitious change went unnoticed.
+taciturn,adjective,C2,people,молчаливый,He remained taciturn.
+eschew,verb,C2,society,избегать,They eschew unnecessary risk.
+parsimonious,adjective,C2,work,скупой,The budget is parsimonious.
+propitiate,verb,C2,society,умилостивить,They tried to propitiate the critics.
+exigent,adjective,C2,work,неотложный,The exigent request came late.
+answer,verb,A1,education,отвечать,Please answer the question.
+ask,verb,A1,education,спрашивать,Ask your teacher.
+black,adjective,A1,description,чёрный,The cat is black.
+blue,adjective,A1,description,синий,The sky is blue.
+brother,noun,A1,people,брат,My brother is ten.
+call,verb,A1,communication,звонить; называть,Call me later.
+close,verb,A1,daily_life,закрывать,Close the window.
+cold,adjective,A1,nature,холодный,The water is cold.
+cook,verb,A1,food,готовить,She can cook well.
+door,noun,A1,home,дверь,The door is open.
+drink,verb,A1,food,пить,I drink tea.
+early,adverb,A1,time,рано,We get up early.
+evening,noun,A1,time,вечер,Good evening!
+fine,adjective,A1,feelings,хороший; нормальный,I am fine.
+fish,noun,A1,food,рыба,We eat fish.
+food,noun,A1,food,еда,The food is good.
+give,verb,A1,daily_life,давать,Give me the book.
+green,adjective,A1,description,зелёный,The tree is green.
+hear,verb,A1,communication,слышать,I hear music.
+help,verb,A1,people,помогать,Can you help me?
+here,adverb,A1,time,здесь,Come here.
+learn,verb,A1,education,учить,We learn English.
+letter,noun,A1,communication,письмо; буква,I write a letter.
+listen,verb,A1,communication,слушать,Listen to the teacher.
+love,verb,A1,feelings,любить,I love my family.
+man,noun,A1,people,мужчина,The man is tall.
+meet,verb,A1,people,встречать,Nice to meet you.
+milk,noun,A1,food,молоко,She drinks milk.
+money,noun,A1,business,деньги,I have no money.
+moon,noun,A1,nature,луна,The moon is bright.
+new,adjective,A1,description,новый,This is a new bag.
+night,noun,A1,time,ночь,Good night.
+old,adjective,A1,description,старый,My house is old.
+park,noun,A1,city,парк,We walk in the park.
+pen,noun,A1,education,ручка,This is my pen.
+phone,noun,A1,technology,телефон,My phone is new.
+play,verb,A1,free_time,играть,Children play outside.
+rain,noun,A1,nature,дождь,The rain is cold.
+river,noun,A1,nature,река,The river is long.
+sister,noun,A1,people,сестра,My sister is a student.
+sleep,verb,A1,daily_life,спать,I sleep at night.
+speak,verb,A1,communication,говорить,Speak slowly, please.
+star,noun,A1,nature,звезда,The star is bright.
+sun,noun,A1,nature,солнце,The sun is hot.
+table,noun,A1,home,стол,The book is on the table.
+talk,verb,A1,communication,разговаривать,We talk every day.
+tall,adjective,A1,description,высокий,He is very tall.
+think,verb,A1,education,думать,I think so.
+tree,noun,A1,nature,дерево,The tree is big.
+walk,verb,A1,health,ходить,We walk to school.
+want,verb,A1,free_time,хотеть,I want a cup of tea.
+wash,verb,A1,home,мыть,Wash your hands.
+watch,verb,A1,free_time,смотреть,I watch TV.
+white,adjective,A1,description,белый,The wall is white.
+window,noun,A1,home,окно,Open the window.
+woman,noun,A1,people,женщина,The woman is a doctor.
+write,verb,A1,education,писать,Write your name.
+year,noun,A1,time,год,This year is good.
+yellow,adjective,A1,description,жёлтый,The lemon is yellow.
+already,adverb,A2,time,уже,I am already here.
+anything,pronoun,A2,language,что-нибудь,Do you need anything?
+autumn,noun,A2,nature,осень,Autumn is cool.
+bathroom,noun,A2,home,ванная,The bathroom is small.
+beach,noun,A2,travel,пляж,The beach is clean.
+beautiful,adjective,A2,description,красивый,The city is beautiful.
+because,conjunction,A2,language,потому что,I stay because it rains.
+believe,verb,A2,people,верить,I believe you.
+between,preposition,A2,language,между,The bank is between two shops.
+break,verb,A2,daily_life,ломать; делать перерыв,Let's break for lunch.
+bring,verb,A2,daily_life,приносить,Bring your book.
+build,verb,A2,work,строить,They build houses.
+busy,adjective,A2,work,занятой,I am busy today.
+buy,verb,A2,business,покупать,I buy bread.
+change,verb,A2,daily_life,менять,Change your clothes.
+check,verb,A2,daily_life,проверять,Check your answer.
+clothes,noun,A2,daily_life,одежда,These clothes are new.
+cloud,noun,A2,nature,облако,The cloud is grey.
+coffee,noun,A2,food,кофе,I drink coffee.
+colour,noun,A2,description,цвет,What colour is it?
+computer,noun,A2,technology,компьютер,My computer is fast.
+continue,verb,A2,education,продолжать,Continue reading.
+country,noun,A2,travel,страна,This country is big.
+dance,verb,A2,free_time,танцевать,They dance well.
+dark,adjective,A2,description,тёмный,The room is dark.
+dinner,noun,A2,food,ужин,Dinner is at seven.
+doctor,noun,A2,health,врач,The doctor is busy.
+dream,noun,A2,feelings,мечта; сон,It is my dream.
+drive,verb,A2,transport,водить,He can drive a car.
+dry,adjective,A2,description,сухой,The towel is dry.
+fall,verb,A2,daily_life,падать,Don't fall!
+fill,verb,A2,daily_life,наполнять,Fill the glass.
+film,noun,A2,free_time,фильм,The film is good.
+find,verb,A2,daily_life,находить,I can't find my pen.
+finish,verb,A2,work,заканчивать,Finish your work.
+floor,noun,A2,home,пол; этаж,The floor is clean.
+flower,noun,A2,nature,цветок,The flower is red.
+forget,verb,A2,education,забывать,Don't forget your book.
+fruit,noun,A2,food,фрукты,Fruit is healthy.
+funny,adjective,A2,feelings,смешной,The story is funny.
+garden,noun,A2,home,сад,The garden is small.
+glass,noun,A2,home,стакан,Give me a glass.
+grow,verb,A2,nature,расти,Plants grow fast.
+hair,noun,A2,people,волосы,Her hair is long.
+happen,verb,A2,daily_life,происходить,What happened?
+heavy,adjective,A2,description,тяжёлый,The bag is heavy.
+holiday,noun,A2,travel,праздник; отпуск,The holiday is long.
+hope,verb,A2,feelings,надеяться,I hope so.
+hotel,noun,A2,travel,отель,The hotel is near.
+ice,noun,A2,food,лёд,The ice is cold.
+idea,noun,A2,education,идея,That is a good idea.
+interesting,adjective,A2,feelings,интересный,The book is interesting.
+join,verb,A2,people,присоединяться,Join us for lunch.
+keep,verb,A2,daily_life,держать; хранить,Keep the door closed.
+kitchen,noun,A2,home,кухня,The kitchen is clean.
+lake,noun,A2,nature,озеро,The lake is blue.
+late,adjective,A2,time,поздний,It is late.
+laugh,verb,A2,feelings,смеяться,We laugh a lot.
+leave,verb,A2,daily_life,уходить; оставлять,Leave at six.
+library,noun,A2,education,библиотека,The library is quiet.
+light,noun,A2,home,свет,The light is on.
+lunch,noun,A2,food,обед,Lunch is at noon.
+map,noun,A2,travel,карта,Open the map.
+market,noun,A2,business,рынок,The market is busy.
+matter,verb,A2,language,иметь значение,It does not matter.
+mean,verb,A2,language,значить,What does it mean?
+meeting,noun,A2,work,встреча,The meeting is at ten.
+minute,noun,A2,time,минута,Wait a minute.
+miss,verb,A2,feelings,скучать; пропускать,I miss my family.
+mistake,noun,A2,education,ошибка,That is a mistake.
+moment,noun,A2,time,момент,One moment, please.
+mountain,noun,A2,nature,гора,The mountain is high.
+move,verb,A2,daily_life,двигаться; переезжать,Move the chair.
+music,noun,A2,free_time,музыка,I like music.
+near,preposition,A2,language,рядом,The shop is near.
+need,verb,A2,daily_life,нуждаться,I need help.
+never,adverb,A2,time,никогда,I never smoke.
+often,adverb,A2,time,часто,We often walk.
+once,adverb,A2,time,однажды; один раз,Once a week.
+only,adverb,A2,language,только,Only one left.
+pass,verb,A2,daily_life,проходить; передавать,Pass the salt.
+pay,verb,A2,business,платить,I pay by card.
+people,noun,A2,people,люди,Many people came.
+photo,noun,A2,free_time,фото,Take a photo.
+picture,noun,A2,free_time,картинка,The picture is nice.
+piece,noun,A2,daily_life,кусок,Take a piece.
+place,noun,A2,travel,место,This place is quiet.
+please,verb,A2,communication,радовать; пожалуйста,Please come in.
+point,noun,A2,language,точка; смысл,That is a good point.
+poor,adjective,A2,feelings,бедный,He is poor.
+possible,adjective,A2,language,возможный,It is possible.
+practice,noun,A2,education,практика,Practice helps.
+prefer,verb,A2,feelings,предпочитать,I prefer tea.
+problem,noun,A2,work,проблема,We have a problem.
+put,verb,A2,daily_life,класть,Put the book here.
+question,noun,A2,education,вопрос,Ask a question.
+ready,adjective,A2,work,готовый,I am ready.
+remember,verb,A2,education,помнить,I remember you.
+restaurant,noun,A2,food,ресторан,The restaurant is good.
+rich,adjective,A2,business,богатый,The city is rich.
+right,adjective,A2,language,правильный,That is right.
+road,noun,A2,transport,дорога,The road is long.
+room,noun,A2,home,комната,The room is big.
+rule,noun,A2,education,правило,Follow the rule.
+sea,noun,A2,nature,море,The sea is calm.
+second,adjective,A2,time,второй,One second, please.
+sell,verb,A2,business,продавать,They sell tea.
+send,verb,A2,communication,отправлять,Send me a message.
+sentence,noun,A2,language,предложение,Read the sentence.
+short,adjective,A2,description,короткий,The text is short.
+show,verb,A2,communication,показывать,Show me the photo.
+sing,verb,A2,free_time,петь,She sings well.
+sit,verb,A2,daily_life,сидеть,Sit down, please.
+slow,adjective,A2,description,медленный,The train is slow.
+sometimes,adverb,A2,time,иногда,Sometimes I walk.
+soon,adverb,A2,time,скоро,I will come soon.
+sound,noun,A2,communication,звук,I hear a sound.
+start,verb,A2,work,начинать,Start the lesson.
+station,noun,A2,transport,станция,The station is near.
+stay,verb,A2,travel,оставаться,Stay here.
+story,noun,A2,education,история,Read the story.
+study,verb,A2,education,учиться; изучать,I study English.
+sure,adjective,A2,language,уверенный,I am sure.
+swim,verb,A2,free_time,плавать,I can swim.
+take,verb,A2,daily_life,брать,Take this pen.
+teenager,noun,A2,people,подросток,He is a teenager.
+town,noun,A2,travel,городок,The town is small.
+try,verb,A2,education,пробовать,Try again.
+turn,verb,A2,daily_life,поворачивать,Turn left.
+understand,verb,A2,education,понимать,I understand.
+until,preposition,A2,time,до,Wait until five.
+use,verb,A2,daily_life,использовать,Use a pen.
+usually,adverb,A2,time,обычно,I usually walk.
+vacation,noun,A2,travel,отпуск,The vacation is long.
+visit,verb,A2,travel,посещать,We visit the museum.
+wait,verb,A2,time,ждать,Wait here.
+week,noun,A2,time,неделя,See you next week.
+weekend,noun,A2,time,выходные,The weekend is near.
+wish,verb,A2,feelings,желать,I wish you luck.
+worry,verb,A2,feelings,беспокоиться,Don't worry.
+wrong,adjective,A2,language,неправильный,That is wrong.
+yesterday,adverb,A2,time,вчера,I was busy yesterday.
+young,adjective,A2,people,молодой,She is young.
+ability,noun,B1,education,способность,She has the ability to learn.
+advantage,noun,B1,business,преимущество,Teamwork has advantages.
+agree,verb,B1,communication,соглашаться,I agree with you.
+allow,verb,B1,language,разрешать,They allow pets.
+attention,noun,B1,education,внимание,Pay attention.
+avoid,verb,B1,daily_life,избегать,Avoid mistakes.
+behaviour,noun,B1,people,поведение,His behaviour is polite.
+career,noun,B1,work,карьера,She has a good career.
+cause,verb,B1,language,вызывать,Stress can cause problems.
+choice,noun,B1,daily_life,выбор,It is your choice.
+communication,noun,B1,communication,общение,Good communication helps.
+compare,verb,B1,education,сравнивать,Compare the two texts.
+condition,noun,B1,work,условие,Check the condition.
+consider,verb,B1,education,рассматривать,Consider this option.
+contain,verb,B1,language,содержать,The box contains books.
+create,verb,B1,work,создавать,Create a new file.
+culture,noun,B1,society,культура,Every culture is different.
+customer,noun,B1,business,клиент,The customer is happy.
+deal,verb,B1,work,справляться; сделка,We deal with problems.
+depend,verb,B1,language,зависеть,It depends on you.
+describe,verb,B1,language,описывать,Describe the photo.
+design,noun,B1,technology,дизайн,The design is simple.
+detail,noun,B1,work,деталь,Check every detail.
+discuss,verb,B1,communication,обсуждать,We discuss the plan.
+effect,noun,B1,science,эффект,The effect is strong.
+effort,noun,B1,work,усилие,Great effort is needed.
+expect,verb,B1,language,ожидать,I expect a reply.
+experience,noun,B1,work,опыт,She has experience.
+express,verb,B1,communication,выражать,Express your idea.
+focus,verb,B1,education,сосредоточиться,Focus on the task.
+follow,verb,B1,education,следовать,Follow the steps.
+goal,noun,B1,work,цель,My goal is clear.
+habit,noun,B1,daily_life,привычка,Reading is a good habit.
+handle,verb,B1,work,управляться,Handle the task calmly.
+include,verb,B1,language,включать,The price includes tea.
+information,noun,B1,technology,информация,Collect the information.
+interest,noun,B1,free_time,интерес,She shows interest.
+knowledge,noun,B1,education,знание,Knowledge is power.
+level,noun,B1,education,уровень,Check your level.
+limit,noun,B1,work,ограничение,There is a limit.
+manage,verb,B1,work,управлять,Manage your time.
+method,noun,B1,education,метод,Use this method.
+notice,verb,B1,language,замечать,Did you notice?
+offer,verb,B1,business,предлагать,They offer support.
+order,noun,B1,business,заказ; порядок,Check the order.
+organise,verb,B1,work,организовать,Organise the files.
+pattern,noun,B1,language,шаблон; образец,Find the pattern.
+period,noun,B1,time,период,This period is busy.
+personal,adjective,B1,people,личный,This is personal.
+prepare,verb,B1,education,готовить,Prepare for the lesson.
+process,noun,B1,work,процесс,The process is simple.
+progress,noun,B1,education,прогресс,You show progress.
+project,noun,B1,work,проект,The project is ready.
+provide,verb,B1,business,предоставлять,They provide help.
+purpose,noun,B1,language,цель,What is the purpose?
+quality,noun,B1,business,качество,Quality matters.
+reason,noun,B1,language,причина,Give a reason.
+receive,verb,B1,communication,получать,I received the message.
+recognise,verb,B1,education,узнавать,I recognise the word.
+recommend,verb,B1,communication,рекомендовать,I recommend this book.
+relationship,noun,B1,people,отношения,They have a good relationship.
+report,noun,B1,work,отчёт,Read the report.
+research,noun,B1,science,исследование,The research is new.
+result,noun,B1,education,результат,The result is good.
+review,noun,B1,education,обзор,Write a review.
+situation,noun,B1,daily_life,ситуация,The situation is new.
+skill,noun,B1,education,навык,Writing is a skill.
+society,noun,B1,society,общество,Society changes fast.
+standard,noun,B1,work,стандарт,Maintain the standard.
+success,noun,B1,work,успех,Success needs effort.
+suggest,verb,B1,communication,предлагать,I suggest a break.
+task,noun,B1,work,задача,The task is easy.
+team,noun,B1,work,команда,The team is strong.
+technology,noun,B1,technology,технологии,Technology changes fast.
+term,noun,B1,education,термин; семестр,Learn the term.
+tool,noun,B1,technology,инструмент,Use the tool.
+topic,noun,B1,education,тема,Choose a topic.
+training,noun,B1,education,обучение,The training is useful.
+translate,verb,B1,language,переводить,Translate the text.
+value,noun,B1,business,ценность,The value is clear.
+various,adjective,B1,language,различный,Various options exist.
+view,noun,B1,travel,вид; мнение,The view is nice.
+account,noun,B2,business,счёт; аккаунт,Create an account.
+analysis,noun,B2,science,анализ,The analysis is clear.
+appropriate,adjective,B2,language,подходящий,Choose an appropriate word.
+authority,noun,B2,business,власть; орган,The authority approved it.
+claim,noun/verb,B2,language,утверждать,The claim is strong.
+complex,adjective,B2,language,сложный,The complex task is done.
+concept,noun,B2,education,концепция,The concept is new.
+conclude,verb,B2,education,делать вывод,We conclude the review.
+conduct,verb,B2,science,проводить,They conduct research.
+consequence,noun,B2,language,последствие,Consider the consequence.
+context,noun,B2,language,контекст,Read the context.
+convince,verb,B2,communication,убеждать,Convince the team.
+criteria,noun,B2,education,критерии,Check the criteria.
+data,noun,B2,technology,данные,The data is accurate.
+define,verb,B2,language,определять,Define the term.
+demonstrate,verb,B2,education,демонстрировать,Demonstrate the result.
+determine,verb,B2,science,определять,Determine the level.
+distinguish,verb,B2,language,различать,Distinguish the two words.
+element,noun,B2,language,элемент,Each element matters.
+emphasise,verb,B2,communication,подчёркивать,Emphasise the key point.
+ensure,verb,B2,work,обеспечивать,Ensure the quality.
+estimate,verb,B2,science,оценивать,Estimate the cost.
+evaluate,verb,B2,education,оценивать,Evaluate the answer.
+expand,verb,B2,business,расширять,Expand the service.
+factor,noun,B2,science,фактор,Time is a factor.
+flexible,adjective,B2,work,гибкий,The schedule is flexible.
+generate,verb,B2,technology,генерировать,Generate exercises.
+identify,verb,B2,education,определять,Identify the mistake.
+indicate,verb,B2,language,указывать,Indicate the answer.
+interpret,verb,B2,language,интерпретировать,Interpret the data.
+involve,verb,B2,work,вовлекать,The task involves reading.
+issue,noun,B2,work,проблема; вопрос,The issue is clear.
+methodology,noun,B2,education,методология,The methodology is simple.
+minimum,noun,B2,language,минимум,The minimum is two.
+objective,noun,B2,work,цель,The objective is clear.
+obvious,adjective,B2,language,очевидный,The answer is obvious.
+occur,verb,B2,language,происходить,Errors may occur.
+option,noun,B2,language,вариант,Choose an option.
+outcome,noun,B2,work,результат,The outcome is good.
+particular,adjective,B2,language,конкретный,This particular case matters.
+perform,verb,B2,work,выполнять,Perform the task.
+policy,noun,B2,business,политика,Read the policy.
+potential,noun/adjective,B2,work,потенциал,The potential is high.
+previous,adjective,B2,time,предыдущий,The previous lesson was easy.
+principle,noun,B2,education,принцип,Follow the principle.
+procedure,noun,B2,work,процедура,Follow the procedure.
+prove,verb,B2,science,доказывать,Prove the result.
+range,noun,B2,language,диапазон,The range is wide.
+react,verb,B2,language,реагировать,React to feedback.
+relevant,adjective,B2,language,релевантный,Choose relevant words.
+respond,verb,B2,communication,отвечать,Respond to the message.
+reveal,verb,B2,science,раскрывать,The data reveals a trend.
+role,noun,B2,work,роль,Each role matters.
+select,verb,B2,language,выбирать,Select the correct word.
+sequence,noun,B2,language,последовательность,Follow the sequence.
+similar,adjective,B2,language,похожий,The words are similar.
+source,noun,B2,education,источник,Check the source.
+specific,adjective,B2,language,конкретный,Give a specific example.
+structure,noun,B2,language,структура,The structure is clear.
+sufficient,adjective,B2,language,достаточный,The time is sufficient.
+technique,noun,B2,education,техника,Use this technique.
+tend,verb,B2,language,склоняться,Learners tend to forget.
+theory,noun,B2,science,теория,The theory is simple.
+vary,verb,B2,language,варьироваться,Answers vary.
+advocate,verb,C1,society,отстаивать,They advocate change.
+allocate,verb,C1,business,распределять,Allocate resources.
+alter,verb,C1,language,изменять,Alter the wording.
+analogy,noun,C1,language,аналогия,Use an analogy.
+arbitrary,adjective,C1,language,произвольный,The choice is arbitrary.
+articulate,verb,C1,communication,чётко выражать,Articulate your idea.
+aspect,noun,C1,language,аспект,Consider every aspect.
+assert,verb,C1,communication,утверждать,She asserts the claim.
+attribute,verb,C1,language,приписывать,Attribute the result.
+clarify,verb,C1,communication,уточнять,Clarify the rule.
+coherence,noun,C1,language,связность,The coherence is clear.
+conceive,verb,C1,education,представлять,Conceive the idea.
+consistent,adjective,C1,language,последовательный,The answer is consistent.
+constitute,verb,C1,language,составлять,These parts constitute a whole.
+contemplate,verb,C1,education,обдумывать,Contemplate the option.
+convey,verb,C1,communication,передавать,Convey the meaning.
+criterion,noun,C1,education,критерий,Apply the criterion.
+cumulative,adjective,C1,education,совокупный,The cumulative effect matters.
+depict,verb,C1,language,изображать,The chart depicts growth.
+deteriorate,verb,C1,health,ухудшаться,The quality may deteriorate.
+distinct,adjective,C1,language,различимый,The two levels are distinct.
+elaborate,verb,C1,communication,разъяснять,Elaborate on the answer.
+empirical,adjective,C1,science,эмпирический,The empirical data is strong.
+equate,verb,C1,language,приравнивать,Do not equate the two terms.
+explicit,adjective,C1,language,явный,The instruction is explicit.
+facilitate,verb,C1,education,облегчать,Examples facilitate learning.
+fluctuate,verb,C1,science,колебаться,Results fluctuate.
+formulate,verb,C1,education,формулировать,Formulate the rule.
+foster,verb,C1,education,способствовать,Foster discussion.
+fragment,noun,C1,language,фрагмент,Read the fragment.
+hierarchy,noun,C1,education,иерархия,The hierarchy is clear.
+hypothesis,noun,C1,science,гипотеза,Test the hypothesis.
+implicit,adjective,C1,language,неявный,The meaning is implicit.
+integrate,verb,C1,technology,интегрировать,Integrate the data.
+intense,adjective,C1,feelings,интенсивный,The training is intense.
+intrinsic,adjective,C1,language,внутренний,Intrinsic value matters.
+levy,verb,C1,business,взимать,They levy a fee.
+manifest,verb,C1,language,проявляться,Problems manifest early.
+manipulate,verb,C1,technology,управлять,Manipulate the data.
+nuance,noun,C1,language,нюанс,Notice the nuance.
+objective,adjective,C1,language,объективный,The assessment is objective.
+outline,verb,C1,education,описывать,Outline the plan.
+paradox,noun,C1,language,парадокс,The paradox is clear.
+parameter,noun,C1,technology,параметр,Set the parameter.
+perceive,verb,C1,language,воспринимать,Perceive the difference.
+persist,verb,C1,work,сохраняться,Errors may persist.
+plausible,adjective,C1,language,правдоподобный,The answer is plausible.
+predominant,adjective,C1,language,преобладающий,The predominant view is simple.
+preliminary,adjective,C1,science,предварительный,The preliminary result is good.
+presume,verb,C1,language,предполагать,I presume so.
+prevail,verb,C1,society,преобладать,Common rules prevail.
+profound,adjective,C1,language,глубокий,The change is profound.
+prominent,adjective,C1,language,заметный,The feature is prominent.
+prospect,noun,C1,business,перспектива,The prospect is good.
+reinforce,verb,C1,education,усиливать,Reinforce the rule.
+retain,verb,C1,education,удерживать,Retain new words.
+scenario,noun,C1,work,сценарий,Consider this scenario.
+scope,noun,C1,work,объём; охват,The scope is wide.
+substitute,verb,C1,language,заменять,Substitute the word.
+subtle,adjective,C1,language,тонкий; едва заметный,The difference is subtle.
+summarise,verb,C1,education,резюмировать,Summarise the text.
+supplement,verb,C1,education,дополнять,Supplement the lesson.
+tentative,adjective,C1,language,предварительный,The tentative plan is ready.
+unify,verb,C1,language,объединять,Unify the terms.
+utilise,verb,C1,work,использовать,Utilise the resource.
+versatile,adjective,C1,language,универсальный,The tool is versatile.
+adverse,adjective,C2,health,неблагоприятный,Adverse effects may appear.
+affable,adjective,C2,people,приветливый,The teacher is affable.
+alacrity,noun,C2,people,готовность,She agreed with alacrity.
+ambiguous,adjective,C2,language,неоднозначный,The answer is ambiguous.
+anomalous,adjective,C2,science,аномальный,The result is anomalous.
+apocryphal,adjective,C2,language,сомнительный,The story is apocryphal.
+arcane,adjective,C2,language,тайный; трудный,The rule seems arcane.
+austere,adjective,C2,description,строгий; суровый,The design is austere.
+banal,adjective,C2,language,банальный,The phrase is banal.
+belie,verb,C2,language,опровергать,The calm face belies stress.
+cacophony,noun,C2,language,какофония,The noise was a cacophony.
+capitulate,verb,C2,work,капитулировать,They refused to capitulate.
+circumlocution,noun,C2,language,многословие,Avoid circumlocution.
+clandestine,adjective,C2,society,тайный,The clandestine meeting ended.
+cogitate,verb,C2,education,обдумывать,He likes to cogitate.
+commensurate,adjective,C2,work,соразмерный,The pay is commensurate.
+concomitant,adjective,C2,science,сопутствующий,The concomitant risks are high.
+conundrum,noun,C2,education,загадка,The task is a conundrum.
+corroborate,verb,C2,science,подтверждать,Corroborate the data.
+cursory,adjective,C2,education,поверхностный,A cursory review is not enough.
+dearth,noun,C2,business,нехватка,There is a dearth of data.
+debacle,noun,C2,business,провал,The launch was a debacle.
+decry,verb,C2,society,порицать,They decry the policy.
+deleterious,adjective,C2,health,вредный,The deleterious effect is clear.
+denigrate,verb,C2,communication,очернять,Do not denigrate the team.
+didactic,adjective,C2,education,поучительный,The tone is didactic.
+diffident,adjective,C2,people,неуверенный,He seemed diffident.
+discern,verb,C2,language,различать,Discern the difference.
+disdain,noun,C2,feelings,презрение,She showed disdain.
+disingenuous,adjective,C2,communication,неискренний,The answer is disingenuous.
+disparate,adjective,C2,science,разнородный,The disparate results matter. 
+dispassionate,adjective,C2,communication,беспристрастный,A dispassionate view helps.
+disseminate,verb,C2,education,распространять,Disseminate the results.
+dogmatic,adjective,C2,communication,догматичный,The view is dogmatic.
+eclectic,adjective,C2,education,эклектичный,An eclectic approach works.
+efficacy,noun,C2,education,эффективность,Test the efficacy.
+elusive,adjective,C2,language,неуловимый,The meaning is elusive.
+emulate,verb,C2,education,подражать,Emulate the best examples.
+enervate,verb,C2,feelings,истощать,The long task may enervate.
+ephemeral,adjective,C2,language,мимолётный,The effect is ephemeral. epitome,noun,C2,language,олицетворение,It is the epitome of style.
+erudite,adjective,C2,education,эрудированный,The speaker is erudite.
+esoteric,adjective,C2,language,эзотерический,The topic is esoteric.
+eulogy,noun,C2,society,панегирик,He gave a short eulogy.
+exonerate,verb,C2,business,оправдывать,The audit may exonerate them.
+expedient,adjective,C2,work,целесообразный,The expedient choice is simple.
+extol,verb,C2,communication,восхвалять,They extol the method.
+facetious,adjective,C2,communication,шутливый,The comment was facetious.
+fallacious,adjective,C2,language,ошибочный,The argument is fallacious.
+fathom,verb,C2,education,постигать,I cannot fathom it.
+fervent,adjective,C2,feelings,пылкий,He made a fervent appeal.
+flout,verb,C2,society,нарушать,They flout the rules.
+foment,verb,C2,society,разжигать,The speech may foment unrest.
+garrulous,adjective,C2,people,болтливый,The speaker is garrulous.
+germane,adjective,C2,language,уместный,The point is germane.
+gregarious,adjective,C2,people,общительный,He is gregarious.
+hackneyed,adjective,C2,language,избитый,The phrase is hackneyed.
+hapless,adjective,C2,feelings,несчастный,The hapless student failed.
+iconoclast,noun,C2,society,ниспровергатель,He is an iconoclast.
+idiosyncratic,adjective,C2,language,своеобразный,The style is idiosyncratic.
+impecunious,adjective,C2,business,неимущий,The impecunious team struggled.
+inchoate,adjective,C2,language,незрелый,The plan is inchoate.
+incongruous,adjective,C2,language,несообразный,The detail is incongruous.
+incontrovertible,adjective,C2,science,неопровержимый,The proof is incontrovertible.
+indefatigable,adjective,C2,people,неутомимый,She is indefatigable.
+ingenuous,adjective,C2,people,наивный,His question was ingenuous.
+insidious,adjective,C2,health,коварный,The effect is insidious.
+intangible,adjective,C2,language,нематериальный,The value is intangible.
+invective,noun,C2,communication,брань,The article is full of invective.
+irascible,adjective,C2,people,раздражительный,He is irascible.
+juxtapose,verb,C2,language,сопоставлять,Juxtapose the two texts.
+labyrinthine,adjective,C2,description,запутанный,The rule is labyrinthine.
+languid,adjective,C2,feelings,вялый,The response was languid.
+loquacious,adjective,C2,people,говорливый,The host is loquacious.
+magnanimous,adjective,C2,people,великодушный,The winner was magnanimous.
+malleable,adjective,C2,language,податливый,The term is malleable.
+maverick,noun,C2,people,нонконформист,He is a maverick.
+mendacious,adjective,C2,communication,лживый,The claim is mendacious.
+mercurial,adjective,C2,feelings,переменчивый,Her mood is mercurial.
+meticulous,adjective,C2,work,скрупулёзный,He is meticulous.
+myriad,adjective,C2,language,бесчисленный,There are myriad options.
+nebulous,adjective,C2,language,расплывчатый,The idea is nebulous.
+nefarious,adjective,C2,society,злонамеренный,The plan is nefarious.
+obdurate,adjective,C2,people,непреклонный,He remained obdurate.
+obsequious,adjective,C2,people,раболепный,The reply was obsequious.
+onerous,adjective,C2,work,обременительный,The task is onerous.
+opprobrium,noun,C2,society,порицание,The decision drew opprobrium.
+ossify,verb,C2,society,окостенеть,The rules may ossify.
+palpable,adjective,C2,feelings,ощутимый,The tension is palpable.
+panache,noun,C2,people,шик,She answered with panache.
+paragon,noun,C2,people,образец,He is a paragon of clarity.
+pejorative,adjective,C2,language,уничижительный,The term is pejorative.
+pellucid,adjective,C2,language,прозрачный,The explanation is pellucid.
+penchant,noun,C2,feelings,склонность,He has a penchant for detail.
+perfidious,adjective,C2,people,вероломный,The act was perfidious.
+peripatetic,adjective,C2,work,кочующий,The teacher is peripatetic.
+pervasive,adjective,C2,language,вездесущий,The error is pervasive.
+petulant,adjective,C2,feelings,капризный,The reply was petulant.
+phlegmatic,adjective,C2,people,флегматичный,He stayed phlegmatic.
+pithy,adjective,C2,language,ёмкий,The remark is pithy.
+placate,verb,C2,communication,умиротворять,They tried to placate critics.
+plethora,noun,C2,language,изобилие,There is a plethora of tools.
+polemic,noun,C2,communication,полемика,The article is a polemic.
+portentous,adjective,C2,language,зловещий,The tone is portentous.
+prevaricate,verb,C2,communication,лукавить,Do not prevaricate.
+prodigious,adjective,C2,language,огромный,The effort was prodigious.
+profligate,adjective,C2,business,расточительный,The spending is profligate.
+propensity,noun,C2,people,склонность,He has a propensity to rush.
+prosaic,adjective,C2,language,прозаичный,The reason is prosaic.
+pugnacious,adjective,C2,people,драчливый,The tone is pugnacious.
+quiescent,adjective,C2,science,неподвижный,The system is quiescent.
+quixotic,adjective,C2,feelings,рыцарский; наивный,The plan is quixotic.
+rancorous,adjective,C2,feelings,злобный,The debate was rancorous.
+recondite,adjective,C2,language,малопонятный,The topic is recondite.
+redoubtable,adjective,C2,people,грозный,He is a redoubtable critic.
+refractory,adjective,C2,science,упрямый,The material is refractory.
+relegate,verb,C2,work,понижать,Relegate the task.
+remiss,adjective,C2,work,небрежный,He was remiss in detail.
+renege,verb,C2,business,отказываться,They renege on promises.
+repudiate,verb,C2,communication,отвергать,They repudiate the claim.
+rescind,verb,C2,business,отменять,They rescind the rule.
+reticent,adjective,C2,people,скрытный,He is reticent.
+sagacious,adjective,C2,people,проницательный,The mentor is sagacious.
+salient,adjective,C2,language,выдающийся,The salient point is clear.
+sanguine,adjective,C2,feelings,оптимистичный,She is sanguine.
+scathing,adjective,C2,communication,резкий,The review was scathing.
+soporific,adjective,C2,feelings,усыпляющий,The lecture was soporific.
+specious,adjective,C2,language,обманчивый,The argument is specious.
+spurious,adjective,C2,science,ложный,The correlation is spurious.
+staid,adjective,C2,people,степенный,The style is staid.
+stolid,adjective,C2,people,невозмутимый,He remained stolid.
+strident,adjective,C2,communication,резкий,The tone is strident.
+substantive,adjective,C2,language,существенный,The change is substantive.
+succinct,adjective,C2,language,краткий,The summary is succinct.
+supercilious,adjective,C2,people,высокомерный,The reply was supercilious.
+tacit,adjective,C2,language,молчаливый,There was tacit agreement.
+tangential,adjective,C2,language,косвенный,The remark is tangential.
+taciturn,adjective,C2,people,молчаливый,He remained taciturn. tenacious,adjective,C2,people,упорный,She is tenacious.
+tendentious,adjective,C2,communication,тенденциозный,The article is tendentious.
+tortuous,adjective,C2,description,извилистый,The route is tortuous.
+tractable,adjective,C2,work,податливый,The issue is tractable.
+trenchant,adjective,C2,communication,острый,The critique is trenchant.
+trite,adjective,C2,language,избитый,The phrase is trite.
+truculent,adjective,C2,people,агрессивный,The tone is truculent.
+turpitude,noun,C2,society,порочность,The act shows turpitude.
+ubiquitous,adjective,C2,technology,вездесущий,The tool is ubiquitous. umbrage,noun,C2,feelings,обида,She took umbrage.
+unctuous,adjective,C2,people,елейный,The reply was unctuous.
+vacillate,verb,C2,feelings,колебаться,He tends to vacillate.
+venerate,verb,C2,society,почитать,They venerate tradition.
+veracity,noun,C2,language,правдивость,Check the veracity.
+verbose,adjective,C2,communication,многословный,The text is verbose.
+vestige,noun,C2,science,след,There is no vestige of doubt.
+vicissitude,noun,C2,society,превратность,The vicissitude of plans.
+vilify,verb,C2,communication,поносить,They vilify rivals.
+vindicate,verb,C2,business,оправдывать,The data may vindicate him.
+vitriolic,adjective,C2,communication,едкий,The review is vitriolic.
+vociferous,adjective,C2,people,громогласный,The protest was vociferous.
+voluble,adjective,C2,people,говорливый,He is voluble.
+voracious,adjective,C2,people,ненасытный,She is a voracious reader.
+zealous,adjective,C2,people,ревностный,He is zealous.
