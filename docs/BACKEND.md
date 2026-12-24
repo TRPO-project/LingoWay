@@ -137,7 +137,7 @@
 
 В [`models/topics/course.go`](../backend/internal/models/topics/course.go) определены четыре модели. Администратор создаёт задания в `course_exercises`, объединяет их в `course_modules`, указывает темы через `course_module_topics` и порядок заданий через `course_module_exercises.position`. Одно задание может входить в несколько модулей.
 
-- [`course/exercise_input.go`](../backend/internal/course/exercise_input.go) связывает семь типов заданий с тремя форматами ответа через `formatByType`. `ExerciseInput.Normalize` проверяет поля, уникальность ID элементов, соответствие ключа вариантам и сохраняет нормализованный JSON.
+- [`course/exercise_input.go`](../backend/internal/course/exercise_input.go) связывает семь типов заданий с тремя форматами ответа через `formatByType`. `ExerciseInput.Normalize` проверяет поля, уникальность ID элементов и соответствие ключа вариантам на копии задания. Поля `content` и `answer_key` должны содержать по одному JSON-объекту. При ошибке исходные данные остаются прежними, поэтому можно исправить ключ и повторить проверку.
 - [`course/module_input.go`](../backend/internal/course/module_input.go) определяет ограничения модуля. Заголовок занимает до 120 символов, допустимы один уровень или два соседних, от одной до трёх тем и от одного до 99 заданий без повторов.
 - [`course/module_service.go`](../backend/internal/course/module_service.go) в `saveModuleLinks` проверяет существование и совместимость заданий с темами и уровнями модуля, затем сохраняет связи в транзакции. [`course/exercise_service.go`](../backend/internal/course/exercise_service.go) при изменении темы или уровня задания проверяет все использующие его модули. Пока есть связи с модулями, удалить задание нельзя.
 
@@ -231,7 +231,7 @@
 
 Каждый создающий POST требует UUID в `Idempotency-Key`. Для повтора после потери связи сохраните ключ и тело, включая порядок типов в плане. Изменение плана при прежнем ключе даёт `409 IDEMPOTENCY_CONFLICT`. Для следующего набора используйте новый ключ и адрес из нового `Location`.
 
-В браузере [GenerationContext.jsx](../frontend/src/features/llm-testing/GenerationContext.jsx) поддерживает [статус рядом с профилем](LLM_MATERIALS.md#фоновая-генерация) после ухода из редактора. [generation.js](../frontend/src/features/llm-testing/generation.js) восстанавливает работу из проверенных ID и запрашивает актуальные данные у сервера. Для повторного набора сохранённый ID его модуля имеет приоритет над `module_id` из первоначального плана.
+В браузере [GenerationContext.jsx](../frontend/src/features/llm-testing/GenerationContext.jsx) поддерживает [статус рядом с профилем](LLM_MATERIALS.md#фоновая-генерация) после ухода из редактора. [generation.js](../frontend/src/features/llm-testing/generation.js) проверяет сохранённые ID. При восстановлении [lessonFlow.js](../frontend/src/features/llm-testing/lessonFlow.js) выбирает сохранённый модуль, даже если материал указывает на первый набор. Номер фонового запроса из карточки материала подходит только для того же модуля.
 
 ### Проверка ответов и сохранение попытки
 

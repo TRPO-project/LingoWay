@@ -462,7 +462,9 @@ curl.exe -X POST http://localhost:8080/api/materials/extract -F "file=@material.
 | [`backend/internal/config/llm.go`](../backend/internal/config/llm.go) | Проверка параметров провайдера и ограничений |
 | [frontend/src/pages/LlmTesting.jsx](../frontend/src/pages/LlmTesting.jsx) | Форма генерации, выбор материала и переход к уроку |
 | [GenerationContext.jsx](../frontend/src/features/llm-testing/GenerationContext.jsx) | Хранит состояние при переходе между страницами, восстанавливает работу для текущего владельца и управляет паузой |
-| [generation.js](../frontend/src/features/llm-testing/generation.js) | Отправляет план, проверяет сохранённые ID, опрашивает ресурсы и повторно использует готовый материал для нового набора |
+| [generation.js](../frontend/src/features/llm-testing/generation.js) | Проверяет сохранённые ID, подключает источник данных и повторно использует готовый материал для нового набора |
+| [lessonFlow.js](../frontend/src/features/llm-testing/lessonFlow.js) | Управляет подготовкой урока, проверяет номер модуля и полноту набора упражнений. При восстановлении сохраняет номер запроса выбранного модуля |
+| [lessonHttp.js](../frontend/src/features/llm-testing/lessonHttp.js) | Передаёт план через сетевой клиент, читает ID из заголовка `Location` и преобразует поля ответа в данные урока |
 | [SiteHeader.jsx](../frontend/src/components/SiteHeader.jsx) | Показывает статус рядом с профилем, направляет в редактор или к готовому уроку |
 | [frontend/src/features/llm-testing/api.js](../frontend/src/features/llm-testing/api.js) | JWT, ключи повторов, таймауты запросов, опрос статусов и чтение страниц |
 | [MaterialEditor.jsx](../frontend/src/features/llm-testing/MaterialEditor.jsx), [ExerciseSettings.jsx](../frontend/src/features/llm-testing/ExerciseSettings.jsx) | Импорт и редактирование текста, выбор темы, сложности и типов заданий |
