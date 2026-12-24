@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"unicode/utf8"
 
@@ -66,7 +67,18 @@ type ExerciseInput struct {
 
 // Normalize обрезает пробелы, проверяет все поля и заменяет Content и AnswerKey
 // канонической записью (только известные поля). Нарушение — *ValidationError.
+// При ошибке исходные данные остаются без изменений.
 func (in *ExerciseInput) Normalize() error {
+	// Проверки только читают исходные байты JSON, а encode создаёт новые срезы.
+	draft := *in
+	if err := draft.normalize(); err != nil {
+		return err
+	}
+	*in = draft
+	return nil
+}
+
+func (in *ExerciseInput) normalize() error {
 	if in.TopicID < 1 {
 		return invalid("topic_id: укажите тему.")
 	}
@@ -107,12 +119,21 @@ func clean(field, value string, limit int) (string, error) {
 	return value, nil
 }
 
-// decode разбирает JSON-объект в структуру; неизвестные поля запрещены.
+// decode принимает ровно один JSON-объект без неизвестных полей.
 func decode(field string, raw models.JSON, destination any) error {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
+	// Decode в структуру принимает null без ошибки. Проверяем начало объекта.
+	raw = bytes.TrimLeft(raw, " \t\r\n")
+	if len(raw) == 0 || raw[0] != '{' {
+		return invalid("%s: нужен JSON-объект.", field)
+	}
+	reader := bytes.NewReader(raw)
+	decoder := json.NewDecoder(reader)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(destination); err != nil {
 		return invalid("%s: нужен JSON-объект без лишних полей, проверьте названия и типы полей.", field)
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		return invalid("%s: ожидается ровно один JSON-объект.", field)
 	}
 	return nil
 }
