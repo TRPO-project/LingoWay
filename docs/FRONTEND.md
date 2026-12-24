@@ -81,7 +81,9 @@ npm.cmd run dev
 
 - [LlmTesting.jsx](../frontend/src/pages/LlmTesting.jsx) проверяет ввод и передаёт текст и параметры в `generation.start`. Флаг `autoOpen` принадлежит самой странице. Когда редактор закрывается, намерение автоматически открыть урок сбрасывается.
 - [GenerationContext.jsx](../frontend/src/features/llm-testing/GenerationContext.jsx) хранит черновик, текущую задачу, фазу обработки и готовый урок. `run` запускает обработку, `pause` прерывает ожидание через `AbortController`, `resume` продолжает прерванную операцию. При смене владельца прежний контекст размонтируется и его запросы прерываются.
-- [generation.js](../frontend/src/features/llm-testing/generation.js) выбирает между новым материалом и повторным использованием готового, проверяет сохранённые параметры и выполняет шаги `generateLesson`. [api.js](../frontend/src/features/llm-testing/api.js) отправляет HTTP-запросы и опрашивает ресурсы до готовности.
+- [generation.js](../frontend/src/features/llm-testing/generation.js) проверяет сохранённые параметры, выбирает новый или готовый материал и подключает источник данных к `generateLesson`.
+- [lessonFlow.js](../frontend/src/features/llm-testing/lessonFlow.js) задаёт пять операций `LessonSource`. Сценарий выбирает модуль, сообщает о ходе подготовки и проверяет, совпадает ли число упражнений с планом.
+- [lessonHttp.js](../frontend/src/features/llm-testing/lessonHttp.js) реализует эти операции через [api.js](../frontend/src/features/llm-testing/api.js). Адаптер извлекает ID из `Location`, строит адреса и преобразует ответы сервера. В [тестах сценария](../frontend/test/lessonFlow.test.js) тот же интерфейс реализует источник в памяти.
 - [SiteHeader.jsx](../frontend/src/components/SiteHeader.jsx) читает текущую фазу через `useGeneration`. Для изменения подписи или ссылки правьте `GenerationStatus`, для размеров, цветов и мобильной раскладки — правила `.ui-generation` в [ui.css](../frontend/src/ui.css).
 
 | Шаг | Исполнитель | Что происходит |
